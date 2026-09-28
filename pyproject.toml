@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revlogid"
+version = "1.0.0"
+description = "Forgetting curves fit to Anki logs measure the scheduler, not memory. Real-data evidence plus a nine-track falsification harness."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+keywords = [
+    "spaced-repetition", "fsrs", "forgetting-curve", "anki", "srs",
+    "causal-inference", "reproducible-research", "learning-science",
+    "memory-model", "flashcards", "falsification",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pyarrow>=12",
+    "scipy>=1.10",
+    # every findings writer calls DataFrame.to_markdown, which needs this
+    "tabulate>=0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "matplotlib>=3.7"]
+
+[project.scripts]
+revlogid-fit-report = "revlogid.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["revlogid*", "tracks*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: end-to-end runs; deselect with -m 'not slow'"]

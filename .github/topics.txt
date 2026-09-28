@@ -1,0 +1,20 @@
+# GitHub repository topics. Set them in Settings -> Topics, or run:
+#   gh repo edit --add-topic spaced-repetition --add-topic fsrs \
+#     --add-topic forgetting-curve --add-topic anki --add-topic srs \
+#     --add-topic causal-inference --add-topic reproducible-research \
+#     --add-topic learning-science --add-topic memory-model \
+#     --add-topic flashcards --add-topic python
+#
+# Kept in the repo so the intent survives between the code and the web UI.
+# Ordered by how likely someone is to browse or search them.
+spaced-repetition
+fsrs
+forgetting-curve
+anki
+srs
+causal-inference
+reproducible-research
+learning-science
+memory-model
+flashcards
+python

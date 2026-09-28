@@ -1,0 +1,26 @@
+revlogid
+Copyright 2026 Andrew Morrissey
+
+This product bundles one third-party data file:
+
+0. data/anki_export_josh.csv
+   A single learner's Anki review log, 12,580 reviews, taken from the test
+   fixtures of open-spaced-repetition/py-fsrs, which is MIT licensed
+   (see https://github.com/open-spaced-repetition/py-fsrs). Redistributed here
+   under those terms. It is one person's study history, published by them as
+   test data; treat any other export as personal data and do not redistribute
+   it without the owner's consent.
+
+It also includes adapters written against
+the published schemas of two third-party datasets, which carry their own terms:
+
+1. open-spaced-repetition/anki-revlogs-10k
+   Schema confirmed from open-spaced-repetition/anki-revlogs-dataset-builder,
+   which is licensed AGPL-3.0-or-later. The licence of the dataset itself is
+   stated on its Hugging Face dataset card and MUST be confirmed and recorded
+   in docs/DATA.md before publishing any derived result.
+
+2. Duolingo learning traces (learning_traces.13m.csv)
+   Released with Settles & Meeder (2016), ACL 1848-1858.
+   Code and data release: MIT, Copyright (c) 2016 Duolingo, Inc.
+   Harvard Dataverse doi:10.7910/DVN/N8XJME. Cite the paper when using it.

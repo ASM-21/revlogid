@@ -1,0 +1,1 @@
+Forgetting curves fit to Anki logs measure the scheduler, not memory. Real-data evidence + a 9-track falsification harness.

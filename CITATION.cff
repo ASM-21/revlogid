@@ -1,0 +1,73 @@
+cff-version: 1.2.0
+title: revlogid
+message: If you use this software or its findings, please cite it.
+type: software
+authors:
+  - given-names: Andrew
+    family-names: Morrissey
+    orcid: "https://orcid.org/0009-0004-8758-2687"
+repository-code: "https://github.com/ASM-21/revlogid"
+license: Apache-2.0
+version: 1.0.0
+date-released: "2026-08-29"
+keywords:
+  - spaced-repetition
+  - fsrs
+  - forgetting-curve
+  - anki
+  - causal-inference
+  - reproducible-research
+  - learning-science
+  - falsification
+abstract: >-
+  Named for the identification problem it documents: the forgetting curve is not
+  identified from Anki revlog data, because review intervals are assigned by the
+  scheduler rather than by the analyst. A nine-track investigation of spaced repetition built to falsify its own
+  results. Its central demonstration is that in a real Anki review log the
+  marginal association between review interval and recall is non-monotone,
+  rising out to roughly two weeks before falling, because the interval is
+  assigned by the scheduler as a function of the card's history and is therefore
+  endogenous. Every monotone forgetting-curve family tested is misspecified for
+  that shape and loses to a constant predictor. Selection effects in
+  spaced-repetition logs are a recognised concern in the literature; the
+  contribution here is a measured, reproducible demonstration of the magnitude
+  and shape on a specific real log, together with a harness that refuses to run
+  analyses the data cannot support.
+references:
+  - type: article
+    title: Enhancing human learning via spaced repetition optimization
+    authors:
+      - family-names: Tabibian
+        given-names: Behzad
+      - family-names: Upadhyay
+        given-names: Utkarsh
+      - family-names: De
+        given-names: Abir
+      - family-names: Zarezade
+        given-names: Ali
+      - family-names: Schoelkopf
+        given-names: Bernhard
+      - family-names: Gomez-Rodriguez
+        given-names: Manuel
+    year: 2019
+    collection-title: Proceedings of the National Academy of Sciences
+    notes: >-
+      Rules out selection bias due to item difficulty for its scheduling
+      comparison (SI Appendix section 13). Establishes that selection effects in
+      spaced-repetition logs are a known concern, which is why this repository
+      frames its result as a demonstration rather than a discovery.
+  - type: article
+    title: A Trainable Spaced Repetition Model for Language Learning
+    authors:
+      - given-names: Burr
+        family-names: Settles
+      - given-names: Brendan
+        family-names: Meeder
+    year: 2016
+    collection-title: Proceedings of the Association for Computational Linguistics
+    start: 1848
+    end: 1858
+  - type: data
+    title: py-fsrs review log test fixture
+    notes: MIT licensed; bundled at data/anki_export_josh.csv
+    repository-code: "https://github.com/open-spaced-repetition/py-fsrs"
