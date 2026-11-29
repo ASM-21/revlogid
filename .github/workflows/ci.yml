@@ -36,4 +36,6 @@ jobs:
           ! grep -q "Not a finding" FINDINGS.md
       # a plumbing check must not overwrite the citable page
       - run: python scripts/run_all.py --synthetic --quick --out /tmp/synth
-      - run: grep -q "Track 2: forgetting curve" FINDINGS.md
+      - name: the synthetic run left the citable page alone
+        run: |
+          grep -q "Track 2: forgetting curve" FINDINGS.md
