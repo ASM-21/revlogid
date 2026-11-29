@@ -115,7 +115,7 @@ def clock_features(
     out = df.copy()
     out["hour_sin"] = np.sin(2 * np.pi * hour / 24.0)
     out["hour_cos"] = np.cos(2 * np.pi * hour / 24.0)
-    out["is_weekend"] = (local.dt.dayofweek >= 5).astype("float64").to_numpy()
+    out["is_weekend"] = (local.dt.day_of_week >= 5).astype("float64").to_numpy()
     out.attrs["utc_offset_hours"] = utc_offset_hours
     return out
 

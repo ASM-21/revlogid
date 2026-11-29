@@ -157,7 +157,10 @@ def check_every_built_track_has_a_runner(failures: list[str]) -> None:
 
 def check_version_consistency(failures: list[str]) -> None:
     """One version, spelled the same in three places."""
-    import tomllib
+    try:
+        import tomllib  # Python 3.11+
+    except ModuleNotFoundError:  # Python 3.10, which CI still tests
+        import tomli as tomllib
 
     toml = tomllib.loads((ROOT / "pyproject.toml").read_bytes().decode())
     v_toml = toml["project"]["version"]
