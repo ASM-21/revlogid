@@ -7,8 +7,10 @@ the results existed and what it changed. That file is the audit trail; this one
 is the map.
 
 **Citation standard.** Every work below is one the author is confident exists
-with the venue and year given. Anything not checked against the source is
-marked **unverified** and must be checked before it appears in a manuscript.
+with the venue and year given. Any citation not checked against the source must
+be marked **unverified** until it is; the one that was so marked (the Bjork 1994
+chapter) was checked against a bibliographic record in December 2026, and none
+is unverified now.
 Nothing here is a claim about what a paper says beyond the one-line summary,
 and those summaries are from memory of the papers, not from a fresh reading.
 
@@ -132,7 +134,7 @@ whether a given log has the problem.
 - **Closest work.** Cepeda et al. (2006), "Distributed practice in verbal recall
   tasks: A review and quantitative synthesis", Psychological Bulletin, for
   spacing; time-of-day effects on memory have a literature that was not
-  searched here (**unverified**: no specific citation offered).
+  searched here, so none is cited.
 - **Positioning.** Within-person, observational, conditional on an assumed UTC
   offset. Not a contribution on its own.
 
@@ -143,8 +145,8 @@ whether a given log has the problem.
   acquisition of procedural knowledge", User Modeling and User-Adapted
   Interaction) versus lexical heuristics on Duolingo traces.
 - **Track 5.** Desirable difficulties (Bjork 1994, "Memory and metamemory
-  considerations in the training of human beings", in *Metacognition: Knowing
-  about Knowing*, MIT Press; exact chapter details **unverified**).
+  considerations in the training of human beings", in Metcalfe & Shimamura
+  (Eds.), *Metacognition: Knowing about Knowing*, MIT Press, pp. 185-205).
 - **Track 6.** Interference (Underwood 1957, "Interference and forgetting",
   Psychological Review).
 - **Track 7.** Survival analysis of dropout (Cox 1972, "Regression models and
@@ -188,7 +190,6 @@ What it still needs, in order:
 3. **A comparison with the `srs-benchmark` evaluation protocol**, once its data
    licence question is settled (see `docs/DATA.md`).
 4. **A fresh literature check** with the specific question "non-monotone
-   delay-recall in scheduler logs", run in the venue's own proceedings, and
-   every **unverified** marker above resolved.
+   delay-recall in scheduler logs", run in the venue's own proceedings.
 5. **A pre-stated falsifier** for the multi-learner run, written before the
    data is opened, matching the ones in `FINDINGS.md`.
