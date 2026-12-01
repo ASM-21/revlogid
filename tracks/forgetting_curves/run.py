@@ -36,7 +36,7 @@ from .compare import (
     shape_verdict,
     summarise,
 )
-from .models import build, excluded_counts, retention_rows
+from .models import build, excluded_counts, predict_in_context, retention_rows
 
 
 def _figures(rs, out: Path, best_family: str) -> None:
@@ -57,7 +57,9 @@ def _figures(rs, out: Path, best_family: str) -> None:
     ax.plot([0, 1], [0, 1], color="0.6", lw=1, ls="--", label="perfect")
     for family in ("exponential", "power-law", "two-component", "leitner"):
         model = build(family).fit(df.iloc[tr])
-        cal = metrics.calibration(y, model.predict(df.iloc[te]), w, n_bins=10)
+        cal = metrics.calibration(
+            y, predict_in_context(model, df.iloc[te], df), w, n_bins=10
+        )
         ax.plot(cal.predicted, cal.observed, marker="o", ms=4, lw=1.4, label=family)
     ax.set_xlabel("predicted recall")
     ax.set_ylabel("observed recall")

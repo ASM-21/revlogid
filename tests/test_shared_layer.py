@@ -304,3 +304,110 @@ def test_independence_check_passes_when_arms_are_replicated():
 def test_module_exposes_no_row_level_kfold():
     """PINNED: naive row splits are deliberately absent from the split module."""
     assert not [n for n in dir(splits) if n.lower() in {"kfold", "train_test_split"}]
+
+
+# --------------------------------------------------------------------------
+# study-day boundary for raw exports
+# --------------------------------------------------------------------------
+
+
+def _stamps(hours, days=20, start="2024-03-01"):
+    """One review at each listed UTC hour on each of ``days`` days."""
+    base = pd.Timestamp(start, tz="UTC")
+    return pd.Series(
+        [base + pd.Timedelta(days=d, hours=h, minutes=7) for d in range(days)
+         for h in hours]
+    )
+
+
+def _raw(ts, card_ids):
+    return pd.DataFrame({
+        "card_id": card_ids,
+        "review_rating": 3,
+        "review_time": [t.isoformat() for t in ts],
+        "review_duration": 1000,
+    })
+
+
+def test_day_index_moves_the_boundary_to_the_rollover_hour():
+    from revlogid.schema import day_index
+
+    ts = pd.Series(pd.to_datetime(
+        ["2024-03-01T23:30:00Z", "2024-03-02T01:30:00Z", "2024-03-02T04:30:00Z"]
+    ))
+    # UTC midnight splits the first two; a 04:00 UTC rollover does not
+    d0, d4 = day_index(ts), day_index(ts, 4)
+    assert d0[1] - d0[0] == 1
+    assert d4[1] - d4[0] == 0
+    assert d4[2] - d4[1] == 1
+
+
+def test_rollover_is_inferred_inside_the_quiet_gap():
+    """A learner active 15:00 to 05:00 UTC gets a boundary in 06:00 to 14:00."""
+    from revlogid.schema import infer_rollover_hour_utc
+
+    busy = list(range(15, 24)) + list(range(0, 6))
+    assert infer_rollover_hour_utc(_stamps(busy)) == 10
+
+
+def test_one_stray_review_does_not_drag_the_rollover_out_of_the_gap():
+    """A few stray night reviews must not send the boundary to a daytime lull.
+
+    Active 08:00 to 23:00 UTC with an empty hour at 15:00, asleep 00:00 to
+    07:00 except for one review in each night hour over the whole log. The
+    emptiest single hour is 15:00, but the sleep gap is the long quiet run.
+    """
+    from revlogid.schema import infer_rollover_hour_utc
+
+    busy = [h for h in range(8, 24) if h != 15]
+    ts = pd.concat([_stamps(busy), _stamps(range(0, 8), days=1)],
+                   ignore_index=True)
+    assert infer_rollover_hour_utc(ts) == 4
+
+
+def test_rollover_falls_back_to_utc_midnight_when_there_is_nothing_to_infer():
+    from revlogid.schema import infer_rollover_hour_utc
+
+    assert infer_rollover_hour_utc(pd.Series([], dtype="datetime64[ns, UTC]")) == 0
+    assert infer_rollover_hour_utc(_stamps(range(24))) == 0
+    assert infer_rollover_hour_utc(pd.Series([pd.NaT, pd.NaT])) == 0
+
+
+def test_rollover_tie_between_equal_gaps_is_deterministic():
+    """Two equally long quiet runs: the earliest UTC hour wins, every time."""
+    from revlogid.schema import infer_rollover_hour_utc
+
+    busy = [h for h in range(24) if h not in (2, 3, 4, 14, 15, 16)]
+    ts = _stamps(busy)
+    assert infer_rollover_hour_utc(ts) == 3
+    assert infer_rollover_hour_utc(ts.sample(frac=1, random_state=1)) == 3
+
+
+def test_anki_export_rejects_a_rollover_that_is_not_an_hour():
+    from revlogid.adapters import anki_export
+
+    raw = _raw(_stamps([20, 22]), [1, 2] * 20)
+    for bad in (24, -1, 4.5, "4", True):
+        with pytest.raises(ValueError, match="rollover_hour_utc"):
+            anki_export.from_raw(raw, rollover_hour_utc=bad)
+
+
+def test_concat_keeps_each_exports_own_day_boundary():
+    """An explicit rollover chosen at load time must survive stacking."""
+    from revlogid.adapters import anki_export
+
+    # one card reviewed at 23:00 and again at 01:00 UTC each night
+    ts = _stamps([23, 1], days=5)
+    raw = _raw(ts.sort_values(), [7] * len(ts))
+    utc = anki_export.from_raw(raw, rollover_hour_utc=0)
+    late = anki_export.from_raw(raw, rollover_hour_utc=12)
+    both = anki_export.concat([utc, late])
+    for i, alone in enumerate((utc, late)):
+        stacked = both.frame[both.frame["learner_id"] == i]
+        np.testing.assert_array_equal(
+            stacked["elapsed_days"].to_numpy(), alone.frame["elapsed_days"].to_numpy()
+        )
+    # and the two boundaries really do differ on this pattern
+    assert not np.array_equal(
+        utc.frame["elapsed_days"].to_numpy(), late.frame["elapsed_days"].to_numpy()
+    )
