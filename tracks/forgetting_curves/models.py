@@ -32,9 +32,21 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
 
 from revlogid import grouping
+
+
+def minimize(*args, **kwargs):
+    """``scipy.optimize.minimize``, imported on first use.
+
+    Only the fitting methods need scipy. Importing it lazily lets the
+    model-free parts of this track (the observed shape, the adversarial
+    re-run, the clock-resolution re-run) run and record honest provenance in
+    an environment without scipy, instead of failing at import.
+    """
+    from scipy.optimize import minimize as _minimize
+
+    return _minimize(*args, **kwargs)
 
 EPS = 1e-9
 MIN_STABILITY = 0.05
