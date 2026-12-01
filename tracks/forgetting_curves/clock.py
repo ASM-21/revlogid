@@ -301,6 +301,10 @@ def run(
     return result
 
 
+def _pct(x: float) -> str:
+    return "n/a" if not np.isfinite(x) else f"{x:.0%}"
+
+
 def _verdict(r: dict) -> str:
     clock = r["clock"]
     lo, hi = r["composition_range_day"]
@@ -322,22 +326,22 @@ def _verdict(r: dict) -> str:
         )
     if not (lo <= clock["composition_share"] <= hi):
         parts.append(
-            f"the composition share moves from {r['day']['composition_share']:.0%} "
-            f"to {clock['composition_share']:.0%}, outside the "
-            f"{lo:.0%}-{hi:.0%} that day resolution produces under any day "
+            f"the composition share moves from {_pct(r['day']['composition_share'])} "
+            f"to {_pct(clock['composition_share'])}, outside the "
+            f"{_pct(lo)}-{_pct(hi)} that day resolution produces under any day "
             "boundary, so the day-resolution figure should not be quoted alone"
         )
     else:
         parts.append(
-            f"the clock-resolved composition share ({clock['composition_share']:.0%}) "
-            f"lies inside the day-boundary range ({lo:.0%}-{hi:.0%})"
+            f"the clock-resolved composition share ({_pct(clock['composition_share'])}) "
+            f"lies inside the day-boundary range ({_pct(lo)}-{_pct(hi)})"
         )
     tlo, thi = r["composition_range_clock_thresholds"]
     slo, shi = boot["composition_share_ci"]
     parts.append(
-        f"even on the clock the share ranges over {tlo:.0%}-{thi:.0%} across "
+        f"even on the clock the share ranges over {_pct(tlo)}-{_pct(thi)} across "
         f"re-drill cuts and its card-bootstrap interval at the default cut is "
-        f"{slo:.0%}-{shi:.0%}, so it is a substantial share of the rise but not a "
+        f"{_pct(slo)}-{_pct(shi)}, so it is a substantial share of the rise but not a "
         "well-determined one"
     )
     wlo, whi = boot["within_rise_ci"]
@@ -352,5 +356,14 @@ def _verdict(r: dict) -> str:
             f"card-clustered bootstrap (95% interval {wlo:.3f} to {whi:.3f}), so "
             "within one card the shape may be flat-then-falling rather than "
             "rising"
+        )
+    by_thr = r["composition_by_threshold"]
+    weak = by_thr[by_thr["within_rise_positive_share"] < 0.975]
+    if len(weak):
+        cuts = ", ".join(f"{h:g}" for h in weak["threshold_hours"])
+        parts.append(
+            f"at a re-drill cut of {cuts} hours the within-card rise is zero in "
+            "more than 2.5% of card resamples, so the within-card rise is not "
+            "robust to the cut"
         )
     return "; ".join(parts) + "."
