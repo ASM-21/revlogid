@@ -10,11 +10,13 @@ Read as an argument, not a list. Each claim states what it rests on, how to repr
 
 **2. Given that exclusion, observed recall is non-monotone in the interval.** It rises, then falls sharply. This is measured before any model is fitted. The shape survives every alternative binning and pooling choice tested in `tracks/forgetting_curves/challenge.py`; the peak *location* does not, and ranges over 3-21 days depending on the choice, so it is reported as a range rather than a point.
 
-**2b. Most of the rise is between-card composition, not memory.** Removing each card's own mean and asking whether that card recalls better after a longer gap shrinks the rise by 63%. The fall does not shrink: the within-card association between log interval and recall is 1.97x *more* negative than the pooled one. Comparing across cards inflates the rise and understates forgetting at the same time.
+**2b. A substantial but imprecisely measured share of the rise is between-card composition, not memory.** Removing each card's own mean and asking whether that card recalls better after a longer gap shrinks the rise by 63% at day resolution and by 46% when intervals are measured on the wall clock (track 2c). A card-clustered bootstrap puts the clock-resolved share at 28%-63%, and at day resolution it ranges over 52%-76% depending only on where the day boundary is drawn, so "roughly half, imprecisely" is the defensible statement. The fall does not shrink: the within-card association between log interval and recall is 1.97x (2.22x on the clock) *more* negative than the pooled one. Comparing across cards inflates the rise and understates forgetting at the same time.
+
+**2c. The shape does not depend on the day index.** Measuring intervals on the wall clock reclassifies 400 rows (30 re-drills that straddled UTC midnight had been scored as one-day retention tests; 370 next-day reviews had been discarded as re-drills), makes the three previously vacuous re-drill sweeps informative, and the non-monotone shape survives all nine re-runs and every card resample. The within-card rise survives the bootstrap at the default 12-hour re-drill cut but not at a 24-hour cut.
 
 **3. Therefore every monotone forgetting-curve family is misspecified for this data together**, and all four lose to a constant at the training base rate. The ranking among them is a ranking of degrees of wrongness rather than a result about memory.
 
-**4. The likely cause is that the interval is chosen by the scheduler as a function of the card's history**, so long intervals are assigned to cards already well learned. Two pieces of evidence are consistent with this and neither establishes it: conditioning on lapse count shrinks the rise without removing it, and removing each card's own mean shrinks it by 63% while making the forgetting signal roughly twice as strong.
+**4. The likely cause is that the interval is chosen by the scheduler as a function of the card's history**, so long intervals are assigned to cards already well learned. Two pieces of evidence are consistent with this and neither establishes it: conditioning on lapse count shrinks the rise without removing it, and removing each card's own mean shrinks it by roughly half (46%-63% depending on interval resolution) while making the forgetting signal roughly twice as strong.
 
 ### Scope conditions
 
@@ -30,6 +32,7 @@ These hold for the whole argument and are not repeated per claim:
 - A source with randomised interval assignment showing monotone decay.
 - The rise disappearing under a richer control for card history than lapse count.
 - Any monotone family beating a training-rate constant on this data.
+- The clock-resolved within-card rise being zero in more than 2.5% of card resamples at the default re-drill cut (it already is at a 24-hour cut).
 - Prior work stating the non-monotonicity result directly, which would rescope the contribution again.
 
 ## Claims in detail
@@ -87,6 +90,71 @@ The reason is that the interval is assigned by the scheduler as a function of th
 - python 3.12.3 on Linux-6.18.44-fc-v34-x86_64-with-glibc2.39
 - packages: matplotlib 3.11.2, numpy 2.5.3, pandas 3.0.6, pyarrow 25.0.1, scipy 1.18.1
 - command: `python -m tracks.forgetting_curves.run --anki-export data/anki_export_josh.csv --group item_id --splits 5 --seed 0`
+- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `26810463952a16daeceb9ff27183d802`, licence MIT (py-fsrs test fixture)
+
+</details>
+
+
+---
+
+## Track 2c: the headline on clock-resolved intervals
+
+Dataset: `anki-export [observed] 12,580 reviews / 1 learners / 1,205 items / 192d window / licence MIT (py-fsrs test fixture)`
+
+Every adapter derives `elapsed_days` from an integer day index, so an interval under a day is 0 and one that straddles the day boundary is 1. That made three of the nine adversarial re-runs in `tracks/forgetting_curves/challenge.py` vacuous. This re-run measures intervals on the wall clock instead and leaves the day-resolution headline in place beside it, because those are the numbers the v1.0.0 release cites.
+
+**Headline.** With clock-resolved intervals no sweep is vacuous and the non-monotone shape survives every one of them; the composition share moves from 63% to 46%, outside the 52%-76% that day resolution produces under any day boundary, so the day-resolution figure should not be quoted alone; even on the clock the share ranges over 45%-63% across re-drill cuts and its card-bootstrap interval at the default cut is 28%-63%, so it is a substantial share of the rise but not a well-determined one; the within-card rise is above zero across the card-clustered bootstrap (95% interval 0.048 to 0.114); at a re-drill cut of 24 hours the within-card rise is zero in more than 2.5% of card resamples, so the within-card rise is not robust to the cut.
+
+**Rows the day index misfiled.** At the 12-hour re-drill cut, 30 re-drills (median gap 10 minutes, recall 0.600) straddled UTC midnight and were counted as one-day retention tests, and 370 genuine next-day reviews (median gap 16.3 hours, recall 0.784) fell inside one UTC day and were discarded as re-drills. Retention rows go from 6,032 to 6,372.
+
+| resolution | retention_rows | pooled_rise | within_rise | composition_share | masking_ratio | peak_lo | peak_hi | vacuous_sweeps |
+|---|---|---|---|---|---|---|---|---|
+| day index (UTC midnight) | 6,032 | 0.0878 | 0.0327 | 0.6276 | 1.9701 | 3.0000 | 21.0000 | 3 |
+| wall clock | 6,372 | 0.1430 | 0.0778 | 0.4559 | 2.2228 | 3.0000 | 16.0000 | 0 |
+
+**Read the rise with care.** On the clock a 12-24 hour band exists where at day resolution it could not, and it recalls below the 1-3 day band. The rise is measured from the shortest populated band, so part of the larger clock-resolved rise is that new band, not a change in the longer ones.
+
+**How much of the day-resolution result is the day-boundary convention.** The same day-resolution pipeline with the boundary moved through a full day:
+
+| utc_offset_hours | retention_rows | pooled_rise | within_rise | composition_share | masking_ratio |
+|---|---|---|---|---|---|
+| -12 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+| -10 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+| -8 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+| -6 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+| -4 | 6,276 | 0.0835 | 0.0360 | 0.5689 | 2.1700 |
+| -2 | 6,150 | 0.0816 | 0.0389 | 0.5233 | 1.9426 |
+| 0 | 6,032 | 0.0878 | 0.0327 | 0.6276 | 1.9701 |
+| 2 | 6,008 | 0.0871 | 0.0304 | 0.6510 | 2.0396 |
+| 4 | 5,935 | 0.0752 | 0.0198 | 0.7367 | 1.9567 |
+| 6 | 6,031 | 0.0732 | 0.0173 | 0.7637 | 1.9637 |
+| 8 | 6,371 | 0.0899 | 0.0381 | 0.5762 | 2.3140 |
+| 10 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+| 12 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
+
+The composition share ranges over 52%-76% and the masking ratio over 1.94-2.31 with nothing changed but where midnight is drawn. A clock-resolved figure has no boundary to move.
+
+**Is the composition share well determined even on the clock?** Not very. Card-clustered bootstrap (1,000 resamples of 1,174 cards, seed 0) at each re-drill cut:
+
+| threshold_hours | pooled_rise | within_rise | within_rise_ci_lo | within_rise_positive_share | composition_share | share_ci_lo | share_ci_hi |
+|---|---|---|---|---|---|---|---|
+| 6.0000 | 0.1430 | 0.0781 | 0.0489 | 1.0000 | 0.4541 | 0.2760 | 0.6233 |
+| 12.0000 | 0.1430 | 0.0778 | 0.0484 | 1.0000 | 0.4561 | 0.2783 | 0.6264 |
+| 24.0000 | 0.0578 | 0.0216 | 0.0000 | 0.9490 | 0.6268 | 0.1663 | 1.0000 |
+
+At the default cut the share is 46% with a 95% interval of 28%-63%; across cuts it ranges over 45%-63%. At day resolution the interval is 34%-81%. The pooled shape is non-monotone in 100.0% of clock resamples and the within-card rise is positive in 100.0%. The rise is non-negative by construction (the peak is re-located in every resample), so the positive share is the test, not the interval's lower end.
+
+**Scope.** One learner. The bootstrap resamples cards within that learner and says nothing about other learners. Observational: no interval was randomly assigned.
+
+**What would falsify it.** The clock-resolved shape turning monotone under any re-drill cut, binning or pooling choice; the within-card rise being zero in more than 2.5% of card resamples at the default cut; or a second export on which the composition share falls outside the range reported here.
+<details>
+<summary>Provenance</summary>
+
+- generated: 2026-12-01T08:08:48+00:00
+- code: db9e30751a19
+- python 3.13.18 on Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39
+- packages: matplotlib not installed, numpy 2.5.3, pandas 3.0.5, pyarrow not installed, scipy not installed
+- command: `python -m tracks.forgetting_curves.clock_run --anki-export data/anki_export_josh.csv --boot 1000 --seed 0`
 - data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `26810463952a16daeceb9ff27183d802`, licence MIT (py-fsrs test fixture)
 
 </details>
