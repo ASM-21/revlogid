@@ -41,6 +41,21 @@ This is recorded here, alongside the literature rescoping, because the two are
 the same kind of event: a claim that was stated too strongly and was corrected
 in place rather than defended.
 
+## A third rescoping, from the clock-resolved re-run
+
+Track 2c (`tracks/forgetting_curves/clock.py`) removed the day-resolution
+limitation that had made three of the challenge sweeps vacuous. The
+non-monotone shape survived every sweep. The composition share did not hold
+still: 63% at day resolution became 46% on the wall clock, with a
+card-clustered bootstrap interval of 28%-63%, and the day-resolution figure
+itself moved between 52% and 76% depending only on where the day boundary was
+drawn. "Most of the rise is composition" was therefore rescoped to "roughly
+half, imprecisely", in the README, `FINDINGS.md` and `scripts/run_all.py` at
+once.
+
+`docs/ACADEMIC.md` maps each finding to its closest prior work and to candidate
+venues; it is the forward-looking companion to this record.
+
 ## What was searched
 
 Queries, run 2026-08-30:

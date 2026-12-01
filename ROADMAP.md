@@ -50,13 +50,18 @@ interval shape. If recall does *not* rise before falling on your data, that is
 the single most useful thing anyone could report, because the claim is
 explicitly scoped to one learner. Open an issue either way.
 
-**3. Restore sub-day interval resolution.** (medium, known limitation)
-`elapsed_days` is derived from an integer day index, so intervals under a day
-collapse to zero even when the source has a wall clock. This made three of the
-nine adversarial sweeps in `tracks/forgetting_curves/challenge.py` vacuous.
-Fixing it means computing elapsed time from `wall_clock_utc` where available
-and keeping the day-derived value where not. The capability model already
-distinguishes sources with and without a clock.
+**3. ~~Restore sub-day interval resolution.~~ Done (track 2c).**
+`revlogid.clock` computes elapsed time from `wall_clock_utc` with a per-row
+fallback to the day index, and `tracks/forgetting_curves/clock.py` re-runs the
+adversarial sweeps on it. None of the nine is vacuous any more and the shape
+survives all of them. What it changed: the composition share of the rise moved
+from 63% to 46%, with a card-clustered bootstrap interval of 28%-63%, and the
+day-resolution figure turned out to move between 52% and 76% with the day
+boundary alone, so claim 2b now says "roughly half, imprecisely". The
+within-card rise also failed the bootstrap at a 24-hour re-drill cut. The
+canonical `elapsed_days` in the adapters is unchanged on purpose: the v1.0.0
+numbers are cited, so the clock-resolved ones sit beside them. Switching the
+default is a release decision, not a fix.
 
 **4. Add a planted knob for a track that has none.** (medium)
 `learning_science_lab.power` can only measure what a track could have detected
@@ -76,6 +81,15 @@ data. Someone needs to read it and record the answer in `docs/DATA.md`. Until
 then nothing derived from that dataset can be published from here.
 
 ## Next (maintainer)
+
+- **Pin down the composition share.** Track 2c showed it is not well
+  determined on one learner (45%-76% across reasonable choices). A second raw
+  export with a wall clock is the cheapest way to narrow it, and a within-card
+  model with a time-varying card strength is the next analytic step, because
+  demeaning removes fixed card properties only.
+- **Decide whether the next release switches the canonical `elapsed_days` to
+  clock resolution** for sources that have a clock. Track 2c is the evidence;
+  every pinned figure in the README would move.
 
 - **Find a second published single-learner export.** Two would make
   `anki_export.concat` meaningful and would let the learner-gated tracks run at
