@@ -6,15 +6,15 @@ Read as an argument, not a list. Each claim states what it rests on, how to repr
 
 ## The argument
 
-**1. Nearly half the rows in a raw Anki log are not retention tests.** Anki re-reviews a lapsed card within minutes as a learning step. On the bundled export these are 47% of all post-first-exposure rows. They carry no interval, so every forgetting curve predicts near 1.0 for them while they actually recall at 0.72. Everything below excludes them; leaving them in puts every model at 2-3 nats and below a lookup table.
+**1. Nearly half the rows in a raw Anki log are not retention tests.** Anki re-reviews a lapsed card within minutes as a learning step. On the bundled export these are 44% of all post-first-exposure rows. They carry no interval, so every forgetting curve predicts near 1.0 for them while they actually recall at 0.72. Everything below excludes them; leaving them in puts every fitted family near 1.8 nats, far behind a lookup table at 0.5.
 
 **2. Given that exclusion, observed recall is non-monotone in the interval.** It rises, then falls sharply. This is measured before any model is fitted. The shape survives every alternative binning and pooling choice tested in `tracks/forgetting_curves/challenge.py`; the peak *location* does not, and ranges over 3-21 days depending on the choice, so it is reported as a range rather than a point.
 
-**2b. Most of the rise is between-card composition, not memory.** Removing each card's own mean and asking whether that card recalls better after a longer gap shrinks the rise by 63%. The fall does not shrink: the within-card association between log interval and recall is 1.97x *more* negative than the pooled one. Comparing across cards inflates the rise and understates forgetting at the same time.
+**2b. Most of the rise is between-card composition, not memory.** Removing each card's own mean and asking whether that card recalls better after a longer gap shrinks the rise by 59%. The fall does not shrink: the within-card association between log interval and recall is 2.29x *more* negative than the pooled one. Comparing across cards inflates the rise and understates forgetting at the same time.
 
 **3. Therefore every monotone forgetting-curve family is misspecified for this data together**, and all four lose to a constant at the training base rate. The ranking among them is a ranking of degrees of wrongness rather than a result about memory.
 
-**4. The likely cause is that the interval is chosen by the scheduler as a function of the card's history**, so long intervals are assigned to cards already well learned. Two pieces of evidence are consistent with this and neither establishes it: conditioning on lapse count shrinks the rise without removing it, and removing each card's own mean shrinks it by 63% while making the forgetting signal roughly twice as strong.
+**4. The likely cause is that the interval is chosen by the scheduler as a function of the card's history**, so long intervals are assigned to cards already well learned. Two pieces of evidence are consistent with this and neither establishes it: conditioning on lapse count shrinks the rise without removing it, and removing each card's own mean shrinks it by 59% while making the forgetting signal more than twice as strong.
 
 ### Scope conditions
 
@@ -48,33 +48,33 @@ Each was refused by the capability model rather than producing a degenerate answ
 
 Dataset: `anki-export [observed] 12,580 reviews / 1 learners / 1,205 items / 192d window / licence MIT (py-fsrs test fixture)`
 
-**Read this before the rankings.** Observed recall is *not* monotonically decreasing in elapsed interval on this data. It rises from 0.773 at the shortest band to 0.860 at 7-14 days, then falls to 0.457 at the longest. Every family below imposes monotone decay, so all four are misspecified for this shape together and the ranking is a ranking of degrees of wrongness, not a discovery about memory.
+**Read this before the rankings.** Observed recall is *not* monotonically decreasing in elapsed interval on this data. It rises from 0.774 at the shortest band to 0.861 at 7-14 days, then falls to 0.436 at the longest. Every family below imposes monotone decay, so all four are misspecified for this shape together and the ranking is a ranking of degrees of wrongness, not a discovery about memory.
 
 The reason is that the interval is assigned by the scheduler as a function of the card's history, so a positive marginal interval-recall association confounds the causal effect of delay with the scheduler's choice of which cards earn long intervals. Conditioning on how often a card has been failed reduces the rise but does not remove it.
 
 |   interval_lo |   interval_hi |   n_rows |   observed_recall |
 |--------------:|--------------:|---------:|------------------:|
-|         1.000 |         3.000 | 2440.000 |             0.773 |
-|         3.000 |         7.000 | 2002.000 |             0.826 |
-|         7.000 |        14.000 |  723.000 |             0.860 |
-|        14.000 |        30.000 |  613.000 |             0.692 |
-|        30.000 |       inf     |  254.000 |             0.457 |
+|         1.000 |         3.000 | 3180.000 |             0.774 |
+|         3.000 |         7.000 | 1610.000 |             0.843 |
+|         7.000 |        14.000 |  713.000 |             0.861 |
+|        14.000 |        30.000 |  626.000 |             0.693 |
+|        30.000 |       inf     |  243.000 |             0.436 |
 
-**Headline.** Best held-out log loss is **two-component** (pooled pooling) at 0.6136 (sd 0.0217 across 5 folds), ECE 0.2091, skill vs base rate -0.288.
+**Headline.** Best held-out log loss is **leitner** (pooled pooling) at 0.4842 (sd 0.0215 across 5 folds), ECE 0.0503, skill vs base rate -0.010.
 
 **Decomposition.** The model set is arranged so the comparison splits in two rather than producing one confounded ranking:
 
-- decay shape (exponential minus power law, strength model fixed): +1.7912 nats
-- strength model (power law minus two-component, decay shape fixed): +0.1825 nats
-- heuristic gap (Leitner minus best fitted model): +0.0967 nats
+- decay shape (exponential minus power law, strength model fixed): +0.0176 nats
+- strength model (power law minus two-component, decay shape fixed): +0.0003 nats
+- heuristic gap (Leitner minus best fitted model): -0.0072 nats
 
-**Method.** Trials-weighted maximum likelihood; blocked group-and-temporal split holding out by `item_id`, so every test row is both a held-out group and a later date. Two exclusions: first exposures (1,205 rows), which carry no interval, and same-session re-drills (5,343 rows, 47.0% of all intervals), which are Anki learning steps rather than retention tests. 6,032 rows remain.
+**Method.** Trials-weighted maximum likelihood; blocked group-and-temporal split holding out by `item_id`, so every test row is both a held-out group and a later date. Two exclusions: first exposures (1,205 rows), which carry no interval, and same-session re-drills (5,003 rows, 44.0% of all intervals), which are Anki learning steps rather than retention tests. 6,372 rows remain.
 
 `skill` is measured against a constant at the **training** base rate. The oracle column uses the test set's own rate, which no deployed model knows, and is reported only as an upper bound on what a no-features model could reach.
 
 **What would falsify it.** A reversal of either contrast under a different split seed, a different learner subsample, or a different interval band. The bands table reports where each family actually wins; a headline that holds only in the short-interval bands, where the families are near-indistinguishable, is not a result.
 
-**Tail power.** The longest interval band holds 38 rows (38 exercises), observed recall 0.895. Any claim about long-interval behaviour is limited by this count.
+**Tail power.** The longest interval band holds 35 rows (35 exercises), observed recall 0.886. Any claim about long-interval behaviour is limited by this count.
 
 **What would change this.** A source where the interval is not assigned by a scheduler that reads the card's history: a randomised interval assignment, or a population large enough to compare learners who received different intervals for comparable cards. Neither is available in a single scheduler-driven export.
 
@@ -82,12 +82,12 @@ The reason is that the interval is assigned by the scheduler as a function of th
 <details>
 <summary>Provenance</summary>
 
-- generated: 2026-09-18T01:36:50+00:00
-- code: not a git checkout
-- python 3.12.3 on Linux-6.18.44-fc-v34-x86_64-with-glibc2.39
-- packages: matplotlib 3.11.2, numpy 2.5.3, pandas 3.0.6, pyarrow 25.0.1, scipy 1.18.1
+- generated: 2026-12-01T08:16:29+00:00
+- code: 2798863c58e3
+- python 3.13.18 on Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39
+- packages: matplotlib 3.11.2, numpy 2.5.5, pandas 3.1.2, pyarrow 26.0.1, scipy 1.18.1
 - command: `python -m tracks.forgetting_curves.run --anki-export data/anki_export_josh.csv --group item_id --splits 5 --seed 0`
-- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `26810463952a16daeceb9ff27183d802`, licence MIT (py-fsrs test fixture)
+- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `8089e7b436628e3c1b9deaed128fa8f6`, licence MIT (py-fsrs test fixture)
 
 </details>
 
@@ -104,22 +104,22 @@ A null result is the expected outcome here and is reported as one. The distincti
 
 ### session features on `anki-export`
 
-Likelihood ratio 64.864 on 2 df, p = 8.223e-15. Per-exercise log-likelihood gain 0.003437. Significant at the 1% level.
+Likelihood ratio 66.747 on 2 df, p = 3.207e-15. Per-exercise log-likelihood gain 0.003537. Significant at the 1% level.
 
 | feature            |   coefficient |   odds_ratio |
 |:-------------------|--------------:|-------------:|
 | session_position   |        0.0013 |       1.0013 |
-| log_session_length |       -0.5556 |       0.5737 |
+| log_session_length |       -0.5633 |       0.5693 |
 
 ### clock features on `anki-export`
 
-Likelihood ratio 50.735 on 3 df, p = 5.571e-11. Per-exercise log-likelihood gain 0.002688. Significant at the 1% level.
+Likelihood ratio 43.203 on 3 df, p = 2.229e-09. Per-exercise log-likelihood gain 0.002289. Significant at the 1% level.
 
 | feature    |   coefficient |   odds_ratio |
 |:-----------|--------------:|-------------:|
-| hour_sin   |        0.4492 |       1.5671 |
-| hour_cos   |        0.0943 |       1.0989 |
-| is_weekend |        0.1604 |       1.1740 |
+| hour_sin   |        0.4308 |       1.5384 |
+| hour_cos   |        0.0496 |       1.0509 |
+| is_weekend |        0.1697 |       1.1849 |
 
 **Timezone.** local hour is not in the data; results are conditional on the stated UTC offset of -4h applying to this population.
 
@@ -127,12 +127,12 @@ Likelihood ratio 50.735 on 3 df, p = 5.571e-11. Per-exercise log-likelihood gain
 <details>
 <summary>Provenance</summary>
 
-- generated: 2026-09-18T01:36:52+00:00
-- code: not a git checkout
-- python 3.12.3 on Linux-6.18.44-fc-v34-x86_64-with-glibc2.39
-- packages: matplotlib 3.11.2, numpy 2.5.3, pandas 3.0.6, pyarrow 25.0.1, scipy 1.18.1
+- generated: 2026-12-01T08:16:31+00:00
+- code: 2798863c58e3
+- python 3.13.18 on Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39
+- packages: matplotlib 3.11.2, numpy 2.5.5, pandas 3.1.2, pyarrow 26.0.1, scipy 1.18.1
 - command: `python -m tracks.timing.run  --anki-export data/anki_export_josh.csv --utc-offset -4.0`
-- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `26810463952a16daeceb9ff27183d802`, licence MIT (py-fsrs test fixture)
+- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `8089e7b436628e3c1b9deaed128fa8f6`, licence MIT (py-fsrs test fixture)
 
 </details>
 
@@ -197,10 +197,10 @@ Environment: stated defaults (power law, decay 0.5, growth 1.6, lapse retention 
 <details>
 <summary>Provenance</summary>
 
-- generated: 2026-09-18T01:36:54+00:00
-- code: not a git checkout
-- python 3.12.3 on Linux-6.18.44-fc-v34-x86_64-with-glibc2.39
-- packages: matplotlib 3.11.2, numpy 2.5.3, pandas 3.0.6, pyarrow 25.0.1, scipy 1.18.1
+- generated: 2026-12-01T08:16:34+00:00
+- code: 2798863c58e3
+- python 3.13.18 on Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39
+- packages: matplotlib 3.11.2, numpy 2.5.5, pandas 3.1.2, pyarrow 26.0.1, scipy 1.18.1
 - command: `python -m tracks.budget_scheduler.run --days 90 --budget 20 --seeds 5`
 
 </details>
