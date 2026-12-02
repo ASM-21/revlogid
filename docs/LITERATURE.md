@@ -69,6 +69,28 @@ best fitted curve at -0.02). Every family still loses to the constant, but by a
 margin that is now within the spread across folds, so this is a weaker result
 than the earlier number suggested.
 
+## A fourth rescoping, from the clock-resolved re-run
+
+Track 2c (`tracks/forgetting_curves/clock.py`) removed the day-resolution
+limitation that had made three of the challenge sweeps vacuous. The
+non-monotone shape survived every sweep. The composition share did not hold
+still: 59% at day resolution (63% under the old UTC-midnight boundary) became
+46% on the wall clock, with a card-clustered bootstrap interval of 28%-63%, and
+the day-resolution figure itself moved between 52% and 76% depending only on
+where the day boundary was drawn. "Most of the rise is composition" was
+therefore rescoped to "roughly half, imprecisely", in the README, `FINDINGS.md`
+and `scripts/run_all.py` at once.
+
+The clock re-run and the rollover-hour correction above found the same 400
+misfiled rows (30 re-drills scored as one-day tests, 370 next-day reviews
+dropped as re-drills). Against the rollover-hour day index the clock
+reclassifies none, so the two now agree on which reviews are retention tests;
+what still separates them is resolution inside a day, and that alone moves the
+composition share from 59% to 46%.
+
+`docs/ACADEMIC.md` maps each finding to its closest prior work and to candidate
+venues; it is the forward-looking companion to this record.
+
 ## What was searched
 
 Queries, run 2026-08-30:

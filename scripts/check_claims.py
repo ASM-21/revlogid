@@ -40,6 +40,7 @@ def check_test_counts(readme: str, failures: list[str]) -> None:
     for label, path in (
         ("1 ingest + capability model", "tests/test_shared_layer.py"),
         ("2 forgetting curves", "tests/test_forgetting_curves.py"),
+        ("2c clock resolution", "tests/test_clock_resolution.py"),
         ("3 budget scheduler", "tests/test_budget_scheduler.py"),
         ("4 item difficulty", "tests/test_item_difficulty.py"),
         ("6 interference", "tests/test_interference.py"),
@@ -142,6 +143,7 @@ def check_every_built_track_has_a_runner(failures: list[str]) -> None:
     """A track the README calls built must be runnable from the command line."""
     modules = {
         "2": "tracks/forgetting_curves/run.py",
+        "2c": "tracks/forgetting_curves/clock_run.py",
         "3": "tracks/budget_scheduler/run.py",
         "4": "tracks/item_difficulty/run.py",
         "5": "tracks/desirable_difficulty/run.py",

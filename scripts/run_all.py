@@ -30,6 +30,8 @@ BUNDLED_EXPORT = ROOT / "data" / "anki_export_josh.csv"
 
 TRACKS = [
     ("2", "forgetting-curves", "tracks.forgetting_curves.run", "anki"),
+    # track 2c needs a wall clock, which only a raw export has
+    ("2c", "clock-resolution", "tracks.forgetting_curves.clock_run", "export"),
     ("4", "item-difficulty", "tracks.item_difficulty.run", "duolingo"),
     ("5", "desirable-difficulty", "tracks.desirable_difficulty.run", "anki"),
     ("7", "attrition", "tracks.attrition.run", "anki"),
@@ -77,6 +79,12 @@ def source_args(needs: str, args) -> list[str] | None:
         if args.export and BUNDLED_EXPORT.exists():
             # relative, so the reproduce command in FINDINGS.md is runnable by
             # anyone who clones the repo rather than only on this machine
+            return ["--anki-export", str(BUNDLED_EXPORT.relative_to(ROOT))]
+        return None
+    if needs == "export":
+        # the published 10k dataset drops the wall clock, so only the raw
+        # export can answer this; --anki-root is deliberately not passed on
+        if args.export and BUNDLED_EXPORT.exists():
             return ["--anki-export", str(BUNDLED_EXPORT.relative_to(ROOT))]
         return None
     if needs == "duolingo":
@@ -135,6 +143,8 @@ def main() -> int:
                 "duolingo": "needs the Duolingo learning traces (docs/DATA.md)",
                 "anki": "needs the anki-revlogs-10k download (docs/DATA.md)",
                 "anki-or-export": "needs an Anki source (docs/DATA.md)",
+                "export": "needs a raw Anki export, which keeps the wall clock "
+                "(docs/DATA.md)",
                 "both": "needs both manual downloads (docs/DATA.md)",
             }.get(needs, f"needs {needs} data")
             log.append((number, slug, "skipped", reason, 0.0))
@@ -213,12 +223,29 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "peak *location* does not, and ranges over 3-21 days depending on the "
         "choice, so it is reported as a range rather than a point.",
         "",
-        "**2b. Most of the rise is between-card composition, not memory.** "
-        "Removing each card's own mean and asking whether that card recalls "
-        "better after a longer gap shrinks the rise by 59%. The fall does not "
-        "shrink: the within-card association between log interval and recall is "
-        "2.29x *more* negative than the pooled one. Comparing across cards "
-        "inflates the rise and understates forgetting at the same time.",
+        "**2b. A substantial but imprecisely measured share of the rise is "
+        "between-card composition, not memory.** Removing each card's own mean "
+        "and asking whether that card recalls better after a longer gap shrinks "
+        "the rise by 59% at day resolution and by 46% when intervals are "
+        "measured on the wall clock (track 2c). A card-clustered bootstrap puts "
+        "the clock-resolved share at 28%-63%, and at day resolution it ranges "
+        "over 52%-76% depending only on where the day boundary is drawn, so "
+        "\"roughly half, imprecisely\" is the defensible statement. The fall does "
+        "not shrink: the within-card association between log interval and "
+        "recall is 2.29x (2.22x on the clock) *more* negative than the pooled "
+        "one. Comparing across cards inflates the rise and understates "
+        "forgetting at the same time.",
+        "",
+        "**2c. The shape does not depend on the day index.** Measuring "
+        "intervals on the wall clock makes the three previously vacuous "
+        "re-drill sweeps informative, and the non-monotone shape survives all "
+        "nine re-runs and every card resample. Against a UTC-midnight day index "
+        "the clock reclassifies 400 rows (30 re-drills that straddled UTC "
+        "midnight had been scored as one-day retention tests; 370 next-day "
+        "reviews had been discarded as re-drills); against the rollover-hour "
+        "index used now it reclassifies none, so what separates the two is "
+        "resolution within a day. The within-card rise survives the bootstrap "
+        "at the default 12-hour re-drill cut but not at a 24-hour cut.",
         "",
         "**3. Therefore every monotone forgetting-curve family is misspecified "
         "for this data together**, and all four lose to a constant at the "
@@ -230,7 +257,8 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "cards already well learned. Two pieces of evidence are consistent with "
         "this and neither establishes it: conditioning on lapse count shrinks the "
         "rise without removing it, and removing each card's own mean shrinks it "
-        "by 59% while making the forgetting signal more than twice as strong.",
+        "by roughly half (46%-59% depending on interval resolution) while making "
+        "the forgetting signal more than twice as strong.",
         "",
         "### Scope conditions",
         "",
@@ -252,6 +280,9 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "- The rise disappearing under a richer control for card history than "
         "lapse count.",
         "- Any monotone family beating a training-rate constant on this data.",
+        "- The clock-resolved within-card rise being zero in more than 2.5% of "
+        "card resamples at the default re-drill cut (it already is at a "
+        "24-hour cut).",
         "- Prior work stating the non-monotonicity result directly, which would "
         "rescope the contribution again.",
         "",

@@ -73,6 +73,18 @@ REQUIRED_CAVEATS: dict[str, list[tuple[str, str]]] = {
         ("docs/LITERATURE.md",
          "the rescoping record must be reachable from the findings"),
     ],
+    "docs/PRACTITIONERS.md": [
+        ("one learner",
+         "advice drawn from a single-learner log must say so where it is given"),
+        ("observational",
+         "practitioners must not read an observational association as an effect"),
+    ],
+    "docs/ACADEMIC.md": [
+        ("unverified",
+         "citations not checked against the source must stay marked as such"),
+        ("one learner",
+         "venue fit is conditional on the single-learner scope"),
+    ],
     "ROADMAP.md": [
         ("The one real blocker",
          "the blocker must be stated in exactly one findable place"),
@@ -136,6 +148,52 @@ def _challenge(key: str) -> float:
     raise KeyError(key)
 
 
+_CLOCK_CACHE: dict = {}
+
+
+def _clock(key: str) -> float:
+    """Recompute a track 2c figure (clock-resolved re-run) from the export."""
+    if "r" not in _CLOCK_CACHE:
+        sys.path.insert(0, str(ROOT / "src"))
+        sys.path.insert(0, str(ROOT))
+        from revlogid.adapters import anki_export
+        from tracks.forgetting_curves import clock
+
+        _CLOCK_CACHE["r"] = clock.run(
+            anki_export.load(ROOT / "data" / "anki_export_josh.csv"),
+            n_boot=1000, seed=0,
+        )
+    r = _CLOCK_CACHE["r"]
+    if key == "composition_pct":
+        return r["clock"]["composition_share"] * 100.0
+    if key == "share_ci_lo":
+        return r["bootstrap_clock"]["composition_share_ci"][0] * 100.0
+    if key == "share_ci_hi":
+        return r["bootstrap_clock"]["composition_share_ci"][1] * 100.0
+    if key == "boundary_lo":
+        return r["composition_range_day"][0] * 100.0
+    if key == "boundary_hi":
+        return r["composition_range_day"][1] * 100.0
+    if key == "false_tests_utc":
+        rc = r["reclassification_utc_midnight"]
+        return float(rc["redrills_counted_as_tests"])
+    if key == "lost_tests_utc":
+        rc = r["reclassification_utc_midnight"]
+        return float(rc["tests_discarded_as_redrills"])
+    if key == "reclassified_now":
+        rc = r["reclassification"]
+        return float(rc["redrills_counted_as_tests"]
+                     + rc["tests_discarded_as_redrills"])
+    if key == "day_composition_pct":
+        return r["day"]["composition_share"] * 100.0
+    if key == "utc_midnight_composition_pct":
+        sweep = r["boundary_sweep"].set_index("utc_offset_hours")
+        return float(sweep.loc[0, "composition_share"]) * 100.0
+    if key == "vacuous_clock":
+        return float(r["clock"]["vacuous_sweeps"])
+    raise KeyError(key)
+
+
 def _review_count() -> float:
     sys.path.insert(0, str(ROOT / "src"))
     sys.path.insert(0, str(ROOT))
@@ -169,11 +227,40 @@ FIGURES = [
      lambda: _challenge("peak_lo"), 0.01, "lower end of the peak range"),
     ("README.md", r"peak lands somewhere between \d+ and (\d+) days",
      lambda: _challenge("peak_hi"), 0.01, "upper end of the peak range"),
+    ("README.md", r"the same demeaning shrinks it by (\d+)%",
+     lambda: _clock("composition_pct"), 1.0,
+     "clock-resolved share of the rise that is composition"),
+    ("README.md", r"card-clustered bootstrap interval of (\d+)-\d+%",
+     lambda: _clock("share_ci_lo"), 1.0, "lower end of the composition interval"),
+    ("README.md", r"card-clustered bootstrap interval of \d+-(\d+)%",
+     lambda: _clock("share_ci_hi"), 1.0, "upper end of the composition interval"),
+    ("README.md", r"anywhere from (\d+)% to \d+% depending only on where",
+     lambda: _clock("boundary_lo"), 1.0, "day-boundary range, low end"),
+    ("README.md", r"anywhere from \d+% to (\d+)% depending only on where",
+     lambda: _clock("boundary_hi"), 1.0, "day-boundary range, high end"),
+    ("README.md", r"(\d+)\s+re-drills \(median gap ten minutes\) that straddled UTC midnight",
+     lambda: _clock("false_tests_utc"), 0.5,
+     "re-drills a UTC-midnight index misfiled as retention tests"),
+    ("README.md", r"(\d+) genuine next-day reviews",
+     lambda: _clock("lost_tests_utc"), 0.5,
+     "retention tests a UTC-midnight index misfiled as re-drills"),
+    ("README.md", r"against that\s+index the clock reclassifies (\d+) rows",
+     lambda: _clock("reclassified_now"), 0.5,
+     "rows the rollover-hour index and the clock still file differently"),
+    ("README.md", r"\((\d+)% under the UTC midnight this repo used before",
+     lambda: _clock("utc_midnight_composition_pct"), 1.0,
+     "composition share under the old UTC-midnight boundary"),
+    ("README.md", r"(\d+)% under the\s+learner's own rollover hour\)",
+     lambda: _clock("day_composition_pct"), 1.0,
+     "composition share under the inferred rollover hour"),
+    ("README.md", r"leaves (\d+) of the nine sweeps vacuous",
+     lambda: _clock("vacuous_clock"), 0.5, "vacuous sweeps on the clock"),
 ]
 
 
 def check_overclaims(failures: list[str]) -> None:
-    for path in ("README.md", "FINDINGS.md", "ROADMAP.md", "docs/LITERATURE.md"):
+    for path in ("README.md", "FINDINGS.md", "ROADMAP.md", "docs/LITERATURE.md",
+                 "docs/PRACTITIONERS.md", "docs/ACADEMIC.md"):
         f = ROOT / path
         if not f.exists():
             continue

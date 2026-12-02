@@ -54,13 +54,21 @@ problem, not a modelling one, and no better curve family fixes it. It would take
 randomised interval assignment, or a population large enough to compare learners
 who happened to receive different intervals for comparable cards.
 
-**Most of that rise is not memory, it is bookkeeping.** Comparing *different*
+**Much of that rise is not memory, it is bookkeeping.** Comparing *different*
 cards at different intervals confounds the delay with which cards earn long
 intervals. Removing each card's own mean and asking whether *that card* recalls
 better after a longer gap leaves the shape intact but shrinks the rise by 59%,
 and moves the peak earlier. Across every alternative binning and pooling choice
 tested, the peak lands somewhere between 3 and 21 days, so it is a range rather
 than a point.
+
+That 59% is measured on a day index, and it is less solid than it looks.
+With intervals measured on the wall clock, the same demeaning shrinks it by 46%,
+with a card-clustered bootstrap interval of 28-63%, and at day resolution the same
+figure lands anywhere from 52% to 76% depending only on where midnight is
+drawn (63% under the UTC midnight this repo used before, 59% under the
+learner's own rollover hour). "Roughly half, imprecisely" is the statement the
+data supports.
 
 What does not shrink is the fall. The within-card association between log
 interval and recall is **2.29x more negative** than the pooled one, so comparing
@@ -70,8 +78,16 @@ one for anyone fitting a curve to this data.
 
 The adversarial re-run that established this is
 `tracks/forgetting_curves/challenge.py`; it sweeps the re-drill threshold, four
-binnings, and pooled-versus-within-card, and reports that three of those sweeps
-were vacuous on this source because `elapsed_days` has day resolution.
+binnings, and pooled-versus-within-card. At day resolution three of those sweeps
+were vacuous, because every threshold under a day selects the same rows. Track
+2c (`tracks/forgetting_curves/clock.py`) re-runs them on the wall clock, which
+leaves 0 of the nine sweeps vacuous; the non-monotone shape survives all nine.
+It also found that a UTC-midnight day index misfiled rows in both directions: 30
+re-drills (median gap ten minutes) that straddled UTC midnight were scored as one-day
+retention tests, and 370 genuine next-day reviews were discarded as re-drills.
+Starting study days at the learner's rollover hour fixes both: against that
+index the clock reclassifies 0 rows, so the two agree on which reviews are
+retention tests and differ only in how finely each interval is measured.
 
 > **Scope.** The mechanism is not new. Selection effects in spaced-repetition
 > logs are a recognised hazard, and Tabibian et al. (PNAS 2019) devote an
@@ -94,6 +110,7 @@ python scripts/run_all.py --synthetic --quick   # every track, no download neede
 | --- | --- | --- | --- |
 | 1 ingest + capability model | which questions can each dataset actually answer | all | built, 32 tests |
 | 2 forgetting curves | which decay family predicts held-out recall | Anki | built, 34 tests |
+| 2c clock resolution | does the headline survive sub-day intervals | Anki export | built, 20 tests |
 | 3 budget scheduler | does a retention-maximising schedule beat FSRS | simulation | built, 22 tests |
 | 4 item difficulty | do IRT and BKT beat lexical heuristics | Duolingo | built, 30 tests |
 | 5 desirable difficulty | is it visible once ability and difficulty are absorbed | Anki | built |
@@ -176,7 +193,9 @@ is distinguishable from an underpowered test.
 **The headline attacks itself.** `tracks/forgetting_curves/challenge.py` re-runs
 the result under the choices a reviewer would have made instead and records the
 outcome whether or not the claim survives. It is what moved the peak from a
-point to a range and put the composition share in the README.
+point to a range and put the composition share in the README. Track 2c then
+attacks the re-run's own blind spot, the day index, and is what turned "most of
+the rise" into "roughly half, imprecisely".
 
 **Track 9** attacks the rest. It encodes four error families that have shipped in
 real repos: aggregation conflation, pseudo-replication, unstable sign, and
@@ -184,7 +203,7 @@ assumption dependence.
 
 ## Why you can trust the numbers
 
-- 237 tests on Python 3.10 through 3.12 in CI, including 17 pinned against real data
+- 257 tests on Python 3.10 through 3.12 in CI, including 17 pinned against real data in the fixture file and more in track 2c
 - No track falls back to generated data when a real dataset is missing; it exits
 - `scripts/run_all.py` **refuses to assemble a synthetic fragment** into
   `FINDINGS.md`
@@ -214,6 +233,11 @@ purpose, and one contradicting collection would rescope it again:
 ```bash
 python -m tracks.forgetting_curves.run --anki-export your_export.csv
 ```
+
+If you build or evaluate a spaced-repetition product, `docs/PRACTITIONERS.md`
+says what each finding would change in practice. If you want to place it in the
+research literature or take it towards a paper, `docs/ACADEMIC.md` maps each
+finding to its closest prior work and to candidate venues.
 
 `ROADMAP.md` opens with six scoped first contributions, none of which need the
 blocked datasets. `CONTRIBUTING.md` has the standards a change is held to; the
