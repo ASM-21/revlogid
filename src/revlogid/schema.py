@@ -233,9 +233,57 @@ def epoch_seconds(ts: pd.Series) -> np.ndarray:
     )
 
 
-def day_index(ts: pd.Series) -> np.ndarray:
-    """Whole days since the epoch, resolution-independent."""
-    return np.floor(epoch_seconds(ts) / 86_400.0).astype("int64")
+def day_index(ts: pd.Series, rollover_hour_utc: float = 0.0) -> np.ndarray:
+    """Whole days since the epoch, resolution-independent.
+
+    ``rollover_hour_utc`` is the UTC hour at which one study day ends and the
+    next begins. The default, 0, is UTC midnight. Anki itself starts a new day
+    at a local hour (4am by default), so for a learner who studies across UTC
+    midnight a UTC calendar day cuts one session in two; see
+    :func:`infer_rollover_hour_utc`.
+    """
+    return np.floor(
+        (epoch_seconds(ts) - 3600.0 * float(rollover_hour_utc)) / 86_400.0
+    ).astype("int64")
+
+
+def infer_rollover_hour_utc(ts: pd.Series, quiet_tolerance: float = 0.1) -> int:
+    """The UTC hour to start a study day at, inferred from when reviews happen.
+
+    A raw export carries UTC timestamps but not the learner's time zone or
+    Anki's rollover setting, so the day boundary has to be placed from the data.
+    Reviews are counted by UTC hour, and an hour is *quiet* when its count is
+    at most ``quiet_tolerance`` (10% by default) of the way from the quietest
+    hour's count to the mean hour's count. The boundary goes at the middle of the longest circular run of quiet
+    hours, so one stray review in the night does not move it to a mid-afternoon
+    lull, and ties between equally long runs go to the earliest UTC hour, so the
+    answer is deterministic. For a learner who sleeps, the boundary lands inside
+    the sleep gap, which is where Anki's own 4am-local rollover sits. For a
+    learner with no gap it lands at the least-used hours, which is the least
+    bad place for any fixed boundary.
+
+    Returns 0 (UTC midnight, the old behaviour) when there is nothing to infer
+    from: no timestamps, or every hour equally busy. Call it on one learner at a
+    time; pooled learners in different zones have no shared quiet hours.
+    """
+    t = pd.to_datetime(pd.Series(ts), utc=True).dropna()
+    if len(t) == 0:
+        return 0
+    counts = np.bincount(t.dt.hour.to_numpy(dtype="int64"), minlength=24)
+    lo, mean = float(counts.min()), float(counts.mean())
+    if lo == mean:
+        return 0
+    quiet = counts <= lo + quiet_tolerance * (mean - lo)
+    best_len, best_start = 0, 0
+    for start in range(24):
+        if not quiet[start] or quiet[(start - 1) % 24]:
+            continue  # only start counting at the first quiet hour of a run
+        n = 0
+        while n < 24 and quiet[(start + n) % 24]:
+            n += 1
+        if n > best_len:
+            best_len, best_start = n, start
+    return int((best_start + best_len // 2) % 24)
 
 
 def add_review_index(

@@ -36,6 +36,7 @@ from ..schema import (
     add_review_index,
     coerce,
     day_index,
+    infer_rollover_hour_utc,
     normalise_ids,
 )
 
@@ -75,6 +76,7 @@ def load(
     learner_id: int = 0,
     license: str = DEFAULT_LICENSE,
     provenance: str | None = None,
+    rollover_hour_utc: int | str = "auto",
 ) -> ReviewSet:
     """Load one exported review log as a single-learner canonical set."""
     path = Path(path)
@@ -88,6 +90,7 @@ def load(
         learner_id=learner_id,
         license=license,
         provenance=provenance or f"raw Anki export {path.name}",
+        rollover_hour_utc=rollover_hour_utc,
     )
 
 
@@ -96,7 +99,21 @@ def from_raw(
     learner_id: int = 0,
     license: str = DEFAULT_LICENSE,
     provenance: str = "raw Anki export",
+    rollover_hour_utc: int | str = "auto",
 ) -> ReviewSet:
+    """Build the canonical set from a raw export frame.
+
+    ``rollover_hour_utc`` places the boundary between study days. Anki counts
+    intervals in its own days, which start at a local hour (4am by default),
+    not at UTC midnight. The export has UTC timestamps and no time zone, so
+    ``"auto"`` infers the boundary from the learner's quiet hours
+    (:func:`~revlogid.schema.infer_rollover_hour_utc`). Pass ``0`` for the old
+    UTC-midnight behaviour or an explicit hour if the learner's zone is known.
+    On the bundled export the learner studies from about 15:00 to 05:00 UTC,
+    so UTC midnight fell in the middle of their sessions: it counted 370
+    next-day reviews as same-day re-drills and 30 same-session reviews, 27 of
+    them under an hour apart, as one-day intervals.
+    """
     missing = set(RAW_COLUMNS) - set(raw.columns)
     if missing:
         raise ValueError(f"export is missing columns: {sorted(missing)}")
@@ -105,7 +122,18 @@ def from_raw(
     # exports mix "...T20:32:32.250000+00:00" and "...T17:03:18+00:00" in one
     # file, so a single strptime format will not do
     ts = pd.to_datetime(df["review_time"], utc=True, format="ISO8601")
-    day = day_index(ts)
+    if rollover_hour_utc == "auto":
+        rollover = infer_rollover_hour_utc(ts)
+    elif isinstance(rollover_hour_utc, (int, np.integer)) and not isinstance(
+        rollover_hour_utc, bool
+    ) and 0 <= rollover_hour_utc <= 23:
+        rollover = int(rollover_hour_utc)
+    else:
+        raise ValueError(
+            "rollover_hour_utc must be 'auto' or a whole UTC hour from 0 to 23, "
+            f"not {rollover_hour_utc!r}"
+        )
+    day = day_index(ts, rollover)
 
     out = pd.DataFrame(
         {
@@ -143,6 +171,11 @@ def from_raw(
     rs.notes.append(
         "outcome = (rating > 1); Anki's 'again' is the only failure grade"
     )
+    rs.notes.append(
+        f"study days start at {rollover:02d}:00 UTC"
+        + (" (inferred from the learner's quiet hours)"
+           if rollover_hour_utc == "auto" else "")
+    )
     if n_learners == 1:
         rs.notes.append(
             "single learner: nothing cross-learner is estimable from this source, "
@@ -159,6 +192,11 @@ def concat(review_sets) -> ReviewSet:
     rebased to a shared origin so the observation window means the same thing for
     everyone. Item ids are namespaced by learner, because card ids from two
     different collections are unrelated even when they happen to match.
+
+    Each set keeps the study-day boundary it was loaded with (inferred or
+    explicit), so every learner's intervals are exactly what they were alone.
+    Only the origin is shared: a set's day 0 is placed on the UTC date of its
+    first review, so learners are aligned to within a day of each other.
     """
     sets = list(review_sets)
     if not sets:
@@ -171,10 +209,16 @@ def concat(review_sets) -> ReviewSet:
         f = rs.frame.copy()
         f["learner_id"] = i
         f["item_id"] = f["item_id"] + i * 1_000_000_000
+        # keep this set's own day boundary rather than re-deriving one here,
+        # which would silently override an explicit rollover_hour_utc; only the
+        # origin is shared, anchored on the UTC date of the set's first review
+        first = pd.Series([f["wall_clock_utc"].min()])
+        origin = int(day_index(first)[0]) - int(f["day_offset"].min())
+        f["_abs_day"] = f["day_offset"].astype("int64") + origin
         frames.append(f)
     merged = pd.concat(frames, ignore_index=True)
 
-    base = day_index(merged["wall_clock_utc"])
+    base = merged.pop("_abs_day").to_numpy(dtype="int64")
     merged["day_offset"] = (base - base.min()).astype("int64")
     merged = add_review_index(merged)
     merged = add_elapsed_days(merged)

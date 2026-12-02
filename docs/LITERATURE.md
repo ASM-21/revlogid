@@ -33,13 +33,41 @@ every informative alternative. The **peak location did not**: it ranges over
 earlier version of this repository reported 7-14 days as though it were a
 property of the data. The peak is now reported as a range.
 
-The same re-run found that 63% of the rise is between-card composition, and
-that the within-card association is 1.97x more negative than the pooled one, so
+The same re-run found that 59% of the rise is between-card composition, and
+that the within-card association is 2.29x more negative than the pooled one, so
 comparing across cards understates forgetting. Both are now in the headline.
 
 This is recorded here, alongside the literature rescoping, because the two are
 the same kind of event: a claim that was stated too strongly and was corrected
 in place rather than defended.
+
+## A third correction, from where a study day starts
+
+Every interval here is counted in study days. Until this correction a study
+day was a UTC calendar day, but Anki starts its day at a local hour (4am by
+default), and the bundled learner studies from about 15:00 to 05:00 UTC with no
+reviews at all from 06:00 to 14:59. UTC midnight therefore fell inside their
+sessions. It counted 370 next-day reviews, 12 to 22 hours apart, as same-day
+re-drills, and 30 same-session reviews, 27 of them under an hour apart, as
+one-day intervals. The raw-export adapter now places the boundary in the middle
+of the learner's longest run of quiet hours (10:00 UTC on this export; any hour
+from 06:00 to 14:00 gives identical days), and `rollover_hour_utc=0` keeps the
+old behaviour.
+
+The non-monotone shape and the 3-21 day peak range did not move. Re-drills fell
+from 47% to 44% of intervals, the composition share of the rise from 63% to
+59%, and the within-card association went from 1.97x to 2.29x more negative
+than the pooled one.
+
+The same audit found that the model comparison restarted every held-out card's
+state at the split boundary, so each stateful family predicted a test card as
+though it had never been reviewed, while the constant it was compared with
+needs no history. Each test card's earlier reviews are now replayed as context,
+with nothing fitted on them. The best skill against a training-rate constant
+moved from -0.29 (two-component) to -0.01 (the Leitner lookup table, with the
+best fitted curve at -0.02). Every family still loses to the constant, but by a
+margin that is now within the spread across folds, so this is a weaker result
+than the earlier number suggested.
 
 ## What was searched
 
