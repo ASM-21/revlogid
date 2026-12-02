@@ -21,7 +21,13 @@ import pandas as pd
 from revlogid import metrics, splits, tracks
 from revlogid.schema import ReviewSet
 
-from .models import MODEL_FAMILIES, POOLING_REGIMES, build, retention_rows
+from .models import (
+    MODEL_FAMILIES,
+    POOLING_REGIMES,
+    build,
+    predict_in_context,
+    retention_rows,
+)
 
 
 @dataclass
@@ -40,10 +46,21 @@ class FoldResult:
 
 
 def run_fold(family: str, group: str | None, train: pd.DataFrame, test: pd.DataFrame,
-             fold: int) -> FoldResult:
+             fold: int, history: pd.DataFrame | None = None) -> FoldResult:
+    """Fit on ``train`` and score ``test``.
+
+    ``history`` is the full retention frame the fold was cut from. When given,
+    each test card's earlier reviews are replayed as context before its test
+    rows are predicted (see :func:`predict_in_context`); without it the card's
+    state restarts at the split boundary.
+    """
     model = build(family, group)
     model.fit(train)
-    p = model.predict(test)
+    p = (
+        predict_in_context(model, test, history)
+        if history is not None
+        else model.predict(test)
+    )
     ordered = test.sort_values(
         ["learner_id", "item_id", "day_offset"], kind="mergesort"
     )
@@ -125,7 +142,7 @@ def compare(
         for regime in regs:
             for i, (tr, te) in enumerate(folds):
                 rows.append(
-                    run_fold(family, regime, df.iloc[tr], df.iloc[te], i)
+                    run_fold(family, regime, df.iloc[tr], df.iloc[te], i, history=df)
                 )
     return pd.DataFrame([r.__dict__ for r in rows])
 
@@ -181,7 +198,7 @@ def interval_breakdown(
     test = df.iloc[te].sort_values(
         ["learner_id", "item_id", "day_offset"], kind="mergesort"
     )
-    return metrics.by_interval(test, model.predict(df.iloc[te]))
+    return metrics.by_interval(test, predict_in_context(model, df.iloc[te], df))
 
 
 SHAPE_BANDS = (0.5, 1.0, 3.0, 7.0, 14.0, 30.0, np.inf)

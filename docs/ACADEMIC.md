@@ -53,7 +53,8 @@ whether a given log has the problem.
   Scheduling", KDD: the FSRS line of work on Anki-style logs, which separates
   learning-state reviews.
 - **What is new here.** The size of the problem on a raw export without a state
-  column (47% of intervals) and the 2-3 nat penalty for keeping them.
+  column (44% of intervals) and the penalty for keeping them (every fitted
+  family goes from roughly 0.5 to about 1.8 nats of held-out log loss).
 - **Gap filled.** Measurement validity: which rows are retention tests at all.
 
 ### 2. Non-monotone observed recall
@@ -94,7 +95,9 @@ whether a given log has the problem.
   an unverified one).
 - **What is new here.** A documented case where a published-dataset convention
   (day offsets with the timestamp dropped) misfiles retention tests in both
-  directions and moves a headline figure across a 52%-76% range.
+  directions and moves a headline figure across a 52%-76% range; and that
+  placing the boundary in the learner's quiet hours removes the misfiling but
+  not the resolution effect (59% on days, 46% on the clock).
 - **Gap filled.** Data provenance: how a preprocessing convention becomes part
   of a scientific result.
 

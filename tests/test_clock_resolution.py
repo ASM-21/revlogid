@@ -33,7 +33,7 @@ needs_fixture = pytest.mark.skipif(
 )
 
 
-def _export(rows):
+def _export(rows, rollover_hour_utc="auto"):
     """A raw export from (card, rating, iso time) triples."""
     return anki_export.from_raw(
         pd.DataFrame(
@@ -43,7 +43,8 @@ def _export(rows):
                 "review_time": [r[2] for r in rows],
                 "review_duration": [5000] * len(rows),
             }
-        )
+        ),
+        rollover_hour_utc=rollover_hour_utc,
     )
 
 
@@ -55,14 +56,18 @@ def _export(rows):
 @pytest.fixture
 def straddle():
     """Card 1: a 20-minute re-drill across UTC midnight, then 30 hours later.
-    Card 2: two reviews 16 hours apart inside one UTC day."""
+    Card 2: two reviews 16 hours apart inside one UTC day.
+
+    Indexed on UTC midnight explicitly: the planted misfiles are the ones that
+    boundary makes, whatever the adapter would infer from five reviews.
+    """
     return _export([
         (1, 1, "2024-01-01T23:50:00+00:00"),
         (1, 3, "2024-01-02T00:10:00+00:00"),
         (1, 3, "2024-01-03T06:10:00+00:00"),
         (2, 3, "2024-01-05T01:00:00+00:00"),
         (2, 3, "2024-01-05T17:00:00+00:00"),
-    ])
+    ], rollover_hour_utc=0)
 
 
 def _by_card(rs):
@@ -161,12 +166,20 @@ def real():
 
 
 @needs_fixture
-def test_offset_zero_reproduces_the_adapter(real):
-    rs, _ = real
-    a = rs.frame["elapsed_days"].to_numpy()
-    b = shift_day_boundary(rs, 0).frame.reindex(rs.frame.index)["elapsed_days"]
-    np.testing.assert_array_equal(np.nan_to_num(a, nan=-1),
-                                  np.nan_to_num(b.to_numpy(), nan=-1))
+def test_shifting_the_boundary_reproduces_the_adapter(real):
+    """Offset -h is a study day starting at h:00 UTC, the adapter's own index:
+    -10 for the boundary it infers on this export, 0 for rollover_hour_utc=0."""
+    rs, r = real
+    assert r["day_boundary_hour_utc"] == 10
+    for offset, loaded in (
+        (-10, rs),
+        (0, anki_export.load(FIXTURE, rollover_hour_utc=0)),
+    ):
+        a = loaded.frame["elapsed_days"].to_numpy()
+        b = shift_day_boundary(loaded, offset).frame.reindex(
+            loaded.frame.index)["elapsed_days"]
+        np.testing.assert_array_equal(np.nan_to_num(a, nan=-1),
+                                      np.nan_to_num(b.to_numpy(), nan=-1))
 
 
 @needs_fixture
@@ -190,20 +203,32 @@ def test_the_three_vacuous_sweeps_become_informative(real):
 
 @needs_fixture
 def test_misfiled_rows(real):
+    """PINNED: UTC midnight misfiles 400 rows; the inferred rollover hour none."""
     _, r = real
-    rc = r["reclassification"]
+    rc = r["reclassification_utc_midnight"]
     assert rc["redrills_counted_as_tests"] == 30
     assert rc["tests_discarded_as_redrills"] == 370
     assert rc["retention_rows_day"] == 6_032
     assert rc["retention_rows_clock"] == 6_372
     assert rc["redrills_counted_as_tests_median_hours"] < 1.0
+    now = r["reclassification"]
+    assert now["redrills_counted_as_tests"] == 0
+    assert now["tests_discarded_as_redrills"] == 0
+    assert now["retention_rows_day"] == now["retention_rows_clock"] == 6_372
 
 
 @needs_fixture
 def test_composition_share_moves_outside_the_day_boundary_range(real):
-    """PINNED: the 63% headline is a property of the UTC-midnight convention."""
+    """PINNED: the day-resolution share is a property of the day boundary.
+
+    63% under UTC midnight, 59% under the inferred rollover hour, 46% on the
+    clock, which lies outside every boundary's day-resolution figure.
+    """
     _, r = real
-    assert r["day"]["composition_share"] == pytest.approx(0.628, abs=0.002)
+    assert r["day"]["composition_share"] == pytest.approx(0.590, abs=0.002)
+    at = r["boundary_sweep"].set_index("utc_offset_hours")["composition_share"]
+    assert at[0] == pytest.approx(0.628, abs=0.002)
+    assert at[-10] == pytest.approx(r["day"]["composition_share"], abs=1e-12)
     assert r["clock"]["composition_share"] == pytest.approx(0.456, abs=0.002)
     lo, hi = r["composition_range_day"]
     assert lo == pytest.approx(0.523, abs=0.002)

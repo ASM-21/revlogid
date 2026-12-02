@@ -53,24 +53,90 @@ def md_table(df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+HEADLINE_KEYS = (
+    "retention_rows", "pooled_rise", "within_rise", "composition_share",
+    "masking_ratio", "peak_lo", "peak_hi", "vacuous_sweeps",
+)
+
+
+def _sweep_offset(hour: int) -> int:
+    """The boundary-sweep offset that puts the day boundary at ``hour``:00 UTC."""
+    return -hour if hour <= 12 else 24 - hour
+
+
+def misfiled(rc: dict, against: str) -> str:
+    """One paragraph on the rows a day index files differently from the clock."""
+    cut = f"{rc['threshold_days'] * 24:g}"
+    a, b = rc["redrills_counted_as_tests"], rc["tests_discarded_as_redrills"]
+    if a == 0 and b == 0:
+        return (
+            f"Against {against}, the clock reclassifies no rows at the "
+            f"{cut}-hour re-drill cut: both count {rc['retention_rows_day']:,} "
+            "retention rows, the same rows, so they disagree only on how long "
+            "each interval is, not on which reviews are retention tests."
+        )
+    first = f"{a:,} re-drills"
+    if a:
+        first += (
+            f" (median gap {rc['redrills_counted_as_tests_median_hours'] * 60:.0f}"
+            f" minutes, recall {rc['redrills_counted_as_tests_recall']:.3f})"
+        )
+    second = f"{b:,} genuine next-day reviews"
+    if b:
+        second += (
+            f" (median gap {rc['tests_discarded_as_redrills_median_hours']:.1f}"
+            f" hours, recall {rc['tests_discarded_as_redrills_recall']:.3f})"
+        )
+    return (
+        f"Against {against}: at the {cut}-hour re-drill cut, {first} straddled "
+        f"the day boundary and were counted as one-day retention tests, and "
+        f"{second} fell inside one study day and were discarded as re-drills. "
+        f"Retention rows go from {rc['retention_rows_day']:,} to "
+        f"{rc['retention_rows_clock']:,}."
+    )
+
+
 def fragment(r: dict, header: str, synthetic: bool) -> str:
     day, clk, rc = r["day"], r["clock"], r["reclassification"]
+    rc0 = r.get("reclassification_utc_midnight")
+    hour = r.get("day_boundary_hour_utc")
     bc, bd = r["bootstrap_clock"], r["bootstrap_day"]
     lo, hi = r["composition_range_day"]
     mlo, mhi = r["masking_range_day"]
     tlo, thi = r["composition_range_clock_thresholds"]
     banner = "> **SYNTHETIC DATA. Not a finding.**\n\n" if synthetic else ""
-    compare = pd.DataFrame(
-        [
-            {"resolution": "day index (UTC midnight)", **{k: day[k] for k in (
-                "retention_rows", "pooled_rise", "within_rise",
-                "composition_share", "masking_ratio", "peak_lo", "peak_hi",
-                "vacuous_sweeps")}},
-            {"resolution": "wall clock", **{k: clk[k] for k in (
-                "retention_rows", "pooled_rise", "within_rise",
-                "composition_share", "masking_ratio", "peak_lo", "peak_hi",
-                "vacuous_sweeps")}},
-        ]
+    day_label = (
+        f"day index (study days from {hour:02d}:00 UTC)" if hour is not None
+        else "day index (as loaded)"
+    )
+    sweep_all = r["boundary_sweep"]
+    rows = [{"resolution": day_label, **{k: day[k] for k in HEADLINE_KEYS}}]
+    at_midnight = sweep_all[sweep_all["utc_offset_hours"] == 0]
+    if hour != 0 and len(at_midnight):
+        rows.append({"resolution": "day index (UTC midnight)",
+                     **{k: at_midnight.iloc[0][k] for k in HEADLINE_KEYS}})
+    rows.append({"resolution": "wall clock", **{k: clk[k] for k in HEADLINE_KEYS}})
+    compare = pd.DataFrame(rows)
+    # keep integral columns integral after mixing in a row from the sweep frame
+    for k in ("retention_rows", "vacuous_sweeps"):
+        compare[k] = compare[k].astype("int64")
+    if hour == 0 or rc0 is None:
+        misfiled_text = misfiled(rc, "the day index the export was loaded with")
+    else:
+        misfiled_text = (
+            misfiled(rc0, "a UTC-midnight day index, which the export adapter "
+                     "used before it inferred the learner's rollover hour")
+            + " "
+            + misfiled(rc, "the day index the export is now loaded with"
+                       + (f", whose study days start at {hour:02d}:00 UTC"
+                          if hour is not None else ""))
+        )
+    adapter_row = (
+        f" The export adapter's own boundary ({hour:02d}:00 UTC) is the "
+        f"{_sweep_offset(hour):+d} row."
+        if hour is not None
+        and _sweep_offset(hour) in set(sweep_all["utc_offset_hours"])
+        else ""
     )
     sweep = r["boundary_sweep"][
         ["utc_offset_hours", "retention_rows", "pooled_rise", "within_rise",
@@ -86,22 +152,12 @@ def fragment(r: dict, header: str, synthetic: bool) -> str:
         "That made three of the nine adversarial re-runs in "
         "`tracks/forgetting_curves/challenge.py` vacuous. This re-run measures "
         "intervals on the wall clock instead and leaves the day-resolution "
-        "headline in place beside it, because those are the numbers the v1.0.0 "
-        "release cites.",
+        "headline in place beside it, because the canonical `elapsed_days` that "
+        "every other track uses stays at day resolution.",
         "",
         f"**Headline.** {r['verdict'][0].upper() + r['verdict'][1:]}",
         "",
-        f"**Rows the day index misfiled.** At the "
-        f"{rc['threshold_days'] * 24:g}-hour re-drill cut, "
-        f"{rc['redrills_counted_as_tests']:,} re-drills (median gap "
-        f"{rc['redrills_counted_as_tests_median_hours'] * 60:.0f} minutes, recall "
-        f"{rc['redrills_counted_as_tests_recall']:.3f}) straddled UTC midnight and "
-        "were counted as one-day retention tests, and "
-        f"{rc['tests_discarded_as_redrills']:,} genuine next-day reviews (median "
-        f"gap {rc['tests_discarded_as_redrills_median_hours']:.1f} hours, recall "
-        f"{rc['tests_discarded_as_redrills_recall']:.3f}) fell inside one UTC day "
-        "and were discarded as re-drills. Retention rows go from "
-        f"{rc['retention_rows_day']:,} to {rc['retention_rows_clock']:,}.",
+        f"**Rows the day index misfiled.** {misfiled_text}",
         "",
         md_table(compare),
         "",
@@ -119,7 +175,8 @@ def fragment(r: dict, header: str, synthetic: bool) -> str:
         "",
         f"The composition share ranges over {lo:.0%}-{hi:.0%} and the masking "
         f"ratio over {mlo:.2f}-{mhi:.2f} with nothing changed but where midnight "
-        "is drawn. A clock-resolved figure has no boundary to move.",
+        f"is drawn.{adapter_row} A clock-resolved figure has no boundary to "
+        "move.",
         "",
         "**Is the composition share well determined even on the clock?** Not "
         "very. Card-clustered bootstrap "

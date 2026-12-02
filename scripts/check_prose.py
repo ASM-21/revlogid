@@ -174,10 +174,21 @@ def _clock(key: str) -> float:
         return r["composition_range_day"][0] * 100.0
     if key == "boundary_hi":
         return r["composition_range_day"][1] * 100.0
-    if key == "false_tests":
-        return float(r["reclassification"]["redrills_counted_as_tests"])
-    if key == "lost_tests":
-        return float(r["reclassification"]["tests_discarded_as_redrills"])
+    if key == "false_tests_utc":
+        rc = r["reclassification_utc_midnight"]
+        return float(rc["redrills_counted_as_tests"])
+    if key == "lost_tests_utc":
+        rc = r["reclassification_utc_midnight"]
+        return float(rc["tests_discarded_as_redrills"])
+    if key == "reclassified_now":
+        rc = r["reclassification"]
+        return float(rc["redrills_counted_as_tests"]
+                     + rc["tests_discarded_as_redrills"])
+    if key == "day_composition_pct":
+        return r["day"]["composition_share"] * 100.0
+    if key == "utc_midnight_composition_pct":
+        sweep = r["boundary_sweep"].set_index("utc_offset_hours")
+        return float(sweep.loc[0, "composition_share"]) * 100.0
     if key == "vacuous_clock":
         return float(r["clock"]["vacuous_sweeps"])
     raise KeyError(key)
@@ -228,9 +239,20 @@ FIGURES = [
     ("README.md", r"anywhere from \d+% to (\d+)% depending only on where",
      lambda: _clock("boundary_hi"), 1.0, "day-boundary range, high end"),
     ("README.md", r"(\d+)\s+re-drills \(median gap ten minutes\) that straddled UTC midnight",
-     lambda: _clock("false_tests"), 0.5, "re-drills misfiled as retention tests"),
+     lambda: _clock("false_tests_utc"), 0.5,
+     "re-drills a UTC-midnight index misfiled as retention tests"),
     ("README.md", r"(\d+) genuine next-day reviews",
-     lambda: _clock("lost_tests"), 0.5, "retention tests misfiled as re-drills"),
+     lambda: _clock("lost_tests_utc"), 0.5,
+     "retention tests a UTC-midnight index misfiled as re-drills"),
+    ("README.md", r"against that\s+index the clock reclassifies (\d+) rows",
+     lambda: _clock("reclassified_now"), 0.5,
+     "rows the rollover-hour index and the clock still file differently"),
+    ("README.md", r"\((\d+)% under the UTC midnight this repo used before",
+     lambda: _clock("utc_midnight_composition_pct"), 1.0,
+     "composition share under the old UTC-midnight boundary"),
+    ("README.md", r"(\d+)% under the\s+learner's own rollover hour\)",
+     lambda: _clock("day_composition_pct"), 1.0,
+     "composition share under the inferred rollover hour"),
     ("README.md", r"leaves (\d+) of the nine sweeps vacuous",
      lambda: _clock("vacuous_clock"), 0.5, "vacuous sweeps on the clock"),
 ]

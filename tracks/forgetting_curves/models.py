@@ -121,10 +121,10 @@ def retention_rows(
     **Same-session re-drills.** Anki reviews a lapsed or new card again within
     minutes, as learning steps. Those are not retention tests at an interval;
     they are the same retrieval repeated. Measured on a real 12,580-review
-    export, they were **47% of all post-first-exposure rows**, and they recalled
+    export, they were **44% of all post-first-exposure rows**, and they recalled
     at 0.72 while every curve predicted near 1.0 for them. Leaving them in took
-    the fitted families from roughly 0.5 nats to 2-3 nats of held-out log loss
-    and made all of them lose to a lookup table. The published
+    the fitted families from roughly 0.5 nats to about 1.8 nats of held-out log
+    loss and made all of them lose to a lookup table. The published
     ``anki-revlogs-10k`` dataset carries a ``state`` column that identifies them;
     a raw export does not, so the filter has to be on elapsed time.
 
@@ -584,6 +584,37 @@ class LeitnerCurve:
     @property
     def label(self) -> str:
         return f"{self.name}[pooled]"
+
+
+def predict_in_context(model, target: pd.DataFrame, history: pd.DataFrame) -> np.ndarray:
+    """Predict ``target`` rows with each card's earlier reviews replayed first.
+
+    Every family here carries state along a (learner, item) sequence: summary
+    counts for the regressions, the stability recursion for the two-component
+    model, the box run for Leitner. ``model.predict(test)`` builds that state
+    from the rows it is handed and nothing else, so on a temporal split every
+    test card restarts as if it had never been reviewed, at the split boundary,
+    while the same card in training carried its full history. That is a state
+    reset, not a held-out evaluation, and it penalises every stateful family
+    against a constant that needs no history.
+
+    This replays each target card's sequence from ``history`` (which must
+    contain the target rows), predicts every row of it causally, and returns
+    only the target rows, in the ``_ordered(target)`` order that callers align
+    labels with. Earlier rows are context only: nothing is fitted on them, and
+    because every family is causal, rows after a target row cannot change its
+    prediction.
+    """
+    def pairs(d: pd.DataFrame) -> pd.MultiIndex:
+        return pd.MultiIndex.from_arrays(
+            [d["learner_id"].to_numpy(), d["item_id"].to_numpy()]
+        )
+
+    if not target.index.isin(history.index).all():
+        raise ValueError("history must contain every target row")
+    ctx = history[pairs(history).isin(pairs(target))]
+    p = model.predict_aligned(ctx)
+    return p.loc[_ordered(target).index].to_numpy(dtype="float64")
 
 
 MODEL_FAMILIES = {

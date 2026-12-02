@@ -210,10 +210,11 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "",
         "**1. Nearly half the rows in a raw Anki log are not retention tests.** "
         "Anki re-reviews a lapsed card within minutes as a learning step. On the "
-        "bundled export these are 47% of all post-first-exposure rows. They carry "
+        "bundled export these are 44% of all post-first-exposure rows. They carry "
         "no interval, so every forgetting curve predicts near 1.0 for them while "
         "they actually recall at 0.72. Everything below excludes them; leaving "
-        "them in puts every model at 2-3 nats and below a lookup table.",
+        "them in puts every fitted family near 1.8 nats, far behind a lookup "
+        "table at 0.5.",
         "",
         "**2. Given that exclusion, observed recall is non-monotone in the "
         "interval.** It rises, then falls sharply. This is measured before any "
@@ -225,24 +226,26 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "**2b. A substantial but imprecisely measured share of the rise is "
         "between-card composition, not memory.** Removing each card's own mean "
         "and asking whether that card recalls better after a longer gap shrinks "
-        "the rise by 63% at day resolution and by 46% when intervals are "
+        "the rise by 59% at day resolution and by 46% when intervals are "
         "measured on the wall clock (track 2c). A card-clustered bootstrap puts "
         "the clock-resolved share at 28%-63%, and at day resolution it ranges "
         "over 52%-76% depending only on where the day boundary is drawn, so "
         "\"roughly half, imprecisely\" is the defensible statement. The fall does "
         "not shrink: the within-card association between log interval and "
-        "recall is 1.97x (2.22x on the clock) *more* negative than the pooled "
+        "recall is 2.29x (2.22x on the clock) *more* negative than the pooled "
         "one. Comparing across cards inflates the rise and understates "
         "forgetting at the same time.",
         "",
         "**2c. The shape does not depend on the day index.** Measuring "
-        "intervals on the wall clock reclassifies 400 rows (30 re-drills that "
-        "straddled UTC midnight had been scored as one-day retention tests; 370 "
-        "next-day reviews had been discarded as re-drills), makes the three "
-        "previously vacuous re-drill sweeps informative, and the non-monotone "
-        "shape survives all nine re-runs and every card resample. The "
-        "within-card rise survives the bootstrap at the default 12-hour "
-        "re-drill cut but not at a 24-hour cut.",
+        "intervals on the wall clock makes the three previously vacuous "
+        "re-drill sweeps informative, and the non-monotone shape survives all "
+        "nine re-runs and every card resample. Against a UTC-midnight day index "
+        "the clock reclassifies 400 rows (30 re-drills that straddled UTC "
+        "midnight had been scored as one-day retention tests; 370 next-day "
+        "reviews had been discarded as re-drills); against the rollover-hour "
+        "index used now it reclassifies none, so what separates the two is "
+        "resolution within a day. The within-card rise survives the bootstrap "
+        "at the default 12-hour re-drill cut but not at a 24-hour cut.",
         "",
         "**3. Therefore every monotone forgetting-curve family is misspecified "
         "for this data together**, and all four lose to a constant at the "
@@ -254,8 +257,8 @@ def assemble(results: Path, target: Path, synthetic: bool, log=()) -> None:
         "cards already well learned. Two pieces of evidence are consistent with "
         "this and neither establishes it: conditioning on lapse count shrinks the "
         "rise without removing it, and removing each card's own mean shrinks it "
-        "by roughly half (46%-63% depending on interval resolution) while making "
-        "the forgetting signal roughly twice as strong.",
+        "by roughly half (46%-59% depending on interval resolution) while making "
+        "the forgetting signal more than twice as strong.",
         "",
         "### Scope conditions",
         "",

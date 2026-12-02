@@ -9,17 +9,21 @@ consequences that matter for track 2:
 - Any re-drill threshold in (0, 1] day selects exactly the same rows, so a sweep
   over it cannot move. Three of the nine adversarial re-runs in
   ``tracks/forgetting_curves/challenge.py`` were vacuous for this reason.
-- Where the day boundary falls is arbitrary. The bundled export is indexed on
-  UTC midnight, which lands in the middle of this learner's study sessions, so a
-  re-drill a few minutes either side of it is counted as a one-day retention
-  test, and a genuine next-day review inside one UTC day is discarded as a
-  re-drill.
+- Where the day boundary falls is a convention. Indexed on UTC midnight, the
+  bundled export's boundary lands in the middle of this learner's study
+  sessions, so a re-drill a few minutes either side of it is counted as a
+  one-day retention test, and a genuine next-day review inside one UTC day is
+  discarded as a re-drill. The raw-export adapter now starts study days at the
+  learner's inferred rollover hour, which removes those misfiled rows on this
+  export; it cannot remove the first consequence, because it is still a day
+  index.
 
 This module restores sub-day resolution where the source has a clock and keeps
 the day-derived value where it does not. It deliberately does not change the
-canonical ``elapsed_days`` produced by the adapters: the day-resolution numbers
-are the ones the v1.0.0 release cites, so the clock-resolved ones are offered as
-a re-run beside them rather than silently replacing them.
+canonical ``elapsed_days`` produced by the adapters, which every other track
+uses and which stays at day resolution, so the clock-resolved figures are
+offered as a re-run beside the day-resolution ones rather than silently
+replacing them.
 """
 
 from __future__ import annotations
@@ -114,9 +118,11 @@ def shift_day_boundary(rs: ReviewSet, utc_offset_hours: float) -> ReviewSet:
     """Recompute day-resolution ``elapsed_days`` with a different day boundary.
 
     The day index is taken as local calendar days for a learner at
-    ``UTC + utc_offset_hours``, so ``0`` reproduces the adapters' UTC-midnight
-    convention and ``-4`` puts the boundary at midnight in UTC-4. Anki's own
-    default rollover of 4 a.m. local is ``local_offset - 4``.
+    ``UTC + utc_offset_hours``, so ``0`` puts the boundary at UTC midnight
+    (the raw-export adapter's ``rollover_hour_utc=0``) and ``-4`` puts it at
+    midnight in UTC-4. A study day starting at ``h``:00 UTC, which is what the
+    adapter's ``rollover_hour_utc=h`` produces, is ``-h``. Anki's own default
+    rollover of 4 a.m. local is ``local_offset - 4``.
 
     The point is not to find the right boundary. It is to measure how much a
     day-resolution result moves when an arbitrary convention moves, which is a

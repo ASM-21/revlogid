@@ -8,10 +8,13 @@ what the headline looks like once it is gone.
 
 Four questions, each answered whether or not the answer helps the headline:
 
-1. **Which rows change class?** Day resolution misfiles reviews in both
-   directions: re-drills that straddle the day boundary become one-day
-   retention tests, and next-day reviews inside one day index are dropped as
-   re-drills. :func:`reclassification` counts both and reports their recall.
+1. **Which rows change class?** A day boundary inside the learner's sessions
+   misfiles reviews in both directions: re-drills that straddle it become
+   one-day retention tests, and next-day reviews inside one day index are
+   dropped as re-drills. :func:`reclassification` counts both and reports their
+   recall, against the day index the source was loaded with and against UTC
+   midnight, the convention the raw-export adapter used before it inferred the
+   learner's rollover hour.
 2. **Do the vacuous sweeps become informative, and does the shape survive
    them?** :func:`run` re-runs every challenge on clock-resolved intervals.
 3. **How much of the day-resolution result is the day-boundary convention?**
@@ -24,6 +27,8 @@ Four questions, each answered whether or not the answer helps the headline:
 """
 
 from __future__ import annotations
+
+import re
 
 import numpy as np
 import pandas as pd
@@ -46,6 +51,23 @@ from .models import MIN_RETENTION_INTERVAL_DAYS, retention_rows
 BOUNDARY_OFFSETS = tuple(range(-12, 13, 2))
 
 MIN_ROWS_PER_BAND = 30
+
+_ROLLOVER_NOTE = re.compile(r"study days start at (\d{1,2}):00 UTC")
+
+
+def day_boundary_hour_utc(rs: ReviewSet) -> int | None:
+    """The UTC hour the source's study days start at, as its adapter noted it.
+
+    The raw-export adapter records the boundary it used, inferred or explicit,
+    in ``rs.notes``. A source that records none, or records more than one (a
+    concatenation of learners with different boundaries), returns ``None``.
+    """
+    hours = {
+        int(m.group(1))
+        for note in rs.notes
+        if (m := _ROLLOVER_NOTE.search(note))
+    }
+    return hours.pop() if len(hours) == 1 else None
 
 
 def reclassification(
@@ -279,7 +301,12 @@ def run(
         "clock": clock_h,
         "day_table": day_out["table"],
         "clock_table": clock_out["table"],
+        "day_boundary_hour_utc": day_boundary_hour_utc(rs),
         "reclassification": reclassification(rs),
+        # the convention the adapter used before it inferred the rollover hour
+        "reclassification_utc_midnight": reclassification(
+            shift_day_boundary(rs, 0)
+        ),
         "boundary_sweep": sweep,
         "composition_range_day": (
             float(sweep["composition_share"].min()),

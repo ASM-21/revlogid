@@ -31,8 +31,9 @@ numbers; anyone training a memory model on an Anki export.
 
 **What changes.** Filter learning-step and relearning-step reviews out of any
 retention evaluation before computing log loss. On the bundled export they are
-47% of post-first-exposure rows and they recall at 0.72 where every curve
-predicts near 1.0; leaving them in moved every family by 2-3 nats. Where the log
+44% of post-first-exposure rows and they recall at 0.72 where every curve
+predicts near 1.0; leaving them in took every fitted family from roughly 0.5
+nats to about 1.8. Where the log
 has a review-state column, filter on it. Where it does not, filter on elapsed
 time, and do it on the clock (finding 2c), not on a day index.
 
@@ -70,12 +71,15 @@ SRS engine maintainers who choose what the revlog stores.
 
 - **Keep the timestamp.** A published dataset that keeps only a day offset
   cannot answer sub-day questions at all, and its day boundary becomes part of
-  every downstream result. On the bundled export, 30 short re-drills that
-  straddled UTC midnight were scored as one-day retention tests and 370 genuine
-  next-day reviews were discarded as re-drills.
+  every downstream result. On the bundled export, a UTC-midnight day index
+  scored 30 short re-drills that straddled midnight as one-day retention tests
+  and discarded 370 genuine next-day reviews as re-drills.
 - **If a day index is unavoidable, define it in the learner's local time and
   state the rollover hour.** Moving the boundary alone moved the composition
-  share between 52% and 76%.
+  share between 52% and 76%. With the boundary in this learner's quiet hours,
+  as the export adapter now places it, the day index and the clock agree on
+  every retention test, but the share is still 59% on days against 46% on the
+  clock.
 - **Compute intervals from the clock** and keep a per-row fallback for missing
   timestamps, as `revlogid.clock` does.
 

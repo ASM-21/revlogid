@@ -55,13 +55,16 @@ explicitly scoped to one learner. Open an issue either way.
 fallback to the day index, and `tracks/forgetting_curves/clock.py` re-runs the
 adversarial sweeps on it. None of the nine is vacuous any more and the shape
 survives all of them. What it changed: the composition share of the rise moved
-from 63% to 46%, with a card-clustered bootstrap interval of 28%-63%, and the
-day-resolution figure turned out to move between 52% and 76% with the day
-boundary alone, so claim 2b now says "roughly half, imprecisely". The
-within-card rise also failed the bootstrap at a 24-hour re-drill cut. The
-canonical `elapsed_days` in the adapters is unchanged on purpose: the v1.0.0
-numbers are cited, so the clock-resolved ones sit beside them. Switching the
-default is a release decision, not a fix.
+from 63% at day resolution (59% once study days started at the learner's
+rollover hour) to 46% on the clock, with a card-clustered bootstrap interval of
+28%-63%, and the day-resolution figure turned out to move between 52% and 76%
+with the day boundary alone, so claim 2b now says "roughly half, imprecisely".
+The within-card rise also failed the bootstrap at a 24-hour re-drill cut. The
+canonical `elapsed_days` in the adapters stays at day resolution on purpose. Its
+boundary now sits at the learner's inferred rollover hour, which already agrees
+with the clock on every retention test, so the clock-resolved figures sit beside
+the day-resolution ones. Switching the default to clock resolution is a release
+decision, not a fix.
 
 **4. Add a planted knob for a track that has none.** (medium)
 `learning_science_lab.power` can only measure what a track could have detected

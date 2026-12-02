@@ -28,17 +28,18 @@ longer**, before collapsing at the long end:
 
 | interval | reviews | recall |
 | --- | --- | --- |
-| 1-3 days | 2,440 | 0.773 |
-| 3-7 days | 2,002 | 0.826 |
-| 7-14 days | 723 | **0.860** |
-| 14-30 days | 613 | 0.692 |
-| 30+ days | 254 | 0.457 |
+| 1-3 days | 3,180 | 0.774 |
+| 3-7 days | 1,610 | 0.843 |
+| 7-14 days | 713 | **0.861** |
+| 14-30 days | 626 | 0.693 |
+| 30+ days | 243 | 0.436 |
 
 Forgetting curves cannot look like that. Every family in the literature —
 exponential, power-law, two-component, Leitner — imposes recall that falls
 monotonically with delay, so on this data all four are misspecified *together*,
-and every one of them loses to predicting a constant (best skill -0.29 against a
-training-rate baseline).
+and every one of them loses to predicting a constant (best skill -0.01 against a
+training-rate baseline, from the Leitner lookup table; the best fitted curve is
+-0.02, averaged over five folds that individually go both ways).
 
 The cause is that **the interval is not an experimental condition, it is the
 scheduler's opinion.** Anki gives long intervals to cards you keep getting
@@ -56,19 +57,21 @@ who happened to receive different intervals for comparable cards.
 **Much of that rise is not memory, it is bookkeeping.** Comparing *different*
 cards at different intervals confounds the delay with which cards earn long
 intervals. Removing each card's own mean and asking whether *that card* recalls
-better after a longer gap leaves the shape intact but shrinks the rise by 63%,
+better after a longer gap leaves the shape intact but shrinks the rise by 59%,
 and moves the peak earlier. Across every alternative binning and pooling choice
 tested, the peak lands somewhere between 3 and 21 days, so it is a range rather
 than a point.
 
-That 63% is measured on a day index, and it is less solid than it looks.
+That 59% is measured on a day index, and it is less solid than it looks.
 With intervals measured on the wall clock, the same demeaning shrinks it by 46%,
 with a card-clustered bootstrap interval of 28-63%, and at day resolution the same
 figure lands anywhere from 52% to 76% depending only on where midnight is
-drawn. "Roughly half, imprecisely" is the statement the data supports.
+drawn (63% under the UTC midnight this repo used before, 59% under the
+learner's own rollover hour). "Roughly half, imprecisely" is the statement the
+data supports.
 
 What does not shrink is the fall. The within-card association between log
-interval and recall is **1.97x more negative** than the pooled one, so comparing
+interval and recall is **2.29x more negative** than the pooled one, so comparing
 across cards does not just inflate the rise, it *understates forgetting*. The
 composition effect runs in both directions and the second is the more dangerous
 one for anyone fitting a curve to this data.
@@ -79,9 +82,12 @@ binnings, and pooled-versus-within-card. At day resolution three of those sweeps
 were vacuous, because every threshold under a day selects the same rows. Track
 2c (`tracks/forgetting_curves/clock.py`) re-runs them on the wall clock, which
 leaves 0 of the nine sweeps vacuous; the non-monotone shape survives all nine.
-It also found that the day index had misfiled rows in both directions: 30
+It also found that a UTC-midnight day index misfiled rows in both directions: 30
 re-drills (median gap ten minutes) that straddled UTC midnight were scored as one-day
 retention tests, and 370 genuine next-day reviews were discarded as re-drills.
+Starting study days at the learner's rollover hour fixes both: against that
+index the clock reclassifies 0 rows, so the two agree on which reviews are
+retention tests and differ only in how finely each interval is measured.
 
 > **Scope.** The mechanism is not new. Selection effects in spaced-repetition
 > logs are a recognised hazard, and Tabibian et al. (PNAS 2019) devote an
@@ -102,7 +108,7 @@ python scripts/run_all.py --synthetic --quick   # every track, no download neede
 
 | track | question | source | status |
 | --- | --- | --- | --- |
-| 1 ingest + capability model | which questions can each dataset actually answer | all | built, 25 tests |
+| 1 ingest + capability model | which questions can each dataset actually answer | all | built, 32 tests |
 | 2 forgetting curves | which decay family predicts held-out recall | Anki | built, 34 tests |
 | 2c clock resolution | does the headline survive sub-day intervals | Anki export | built, 20 tests |
 | 3 budget scheduler | does a retention-maximising schedule beat FSRS | simulation | built, 22 tests |
@@ -114,7 +120,7 @@ python scripts/run_all.py --synthetic --quick   # every track, no download neede
 | 9 falsification | which headlines survive an independent re-derivation | all | built, 13 tests |
 
 Tracks 5, 7 and 8 share a test file (27 tests). The shared grouping helpers
-have 9 more, provenance 9, power 12, and the real-data fixture 15.
+have 9 more, provenance 9, power 12, and the real-data fixture 17.
 
 ## The idea the repo is built around
 
@@ -148,8 +154,13 @@ resampling one person twenty times.
 decay shape, power-law vs two-component isolates the strength model, and a
 Leitner lookup table is the floor a fitted family has to clear to earn its
 parameters. It excludes first exposures and same-session re-drills — on the real
-export the latter were 47% of all intervals, and leaving them in put every
-family at 2-3 nats and below the lookup table.
+export the latter were 44% of all intervals, and leaving them in put every
+fitted family near 1.8 nats, far behind the lookup table at 0.5. Study days start
+at the learner's own rollover hour, inferred from their quiet hours, not at UTC
+midnight, which fell inside this learner's sessions. Each held-out card's
+earlier reviews are replayed as context before its test rows are scored, so a
+stateful family is not judged on a card it has been made to forget; nothing is
+fitted on that context. `docs/LITERATURE.md` records what both corrections moved.
 
 **Track 3** reports its conclusion against the memory model it assumed. The
 greedy objective is *integrated* retention, not retention at one future date;
@@ -192,7 +203,7 @@ assumption dependence.
 
 ## Why you can trust the numbers
 
-- 248 tests on Python 3.10 through 3.12 in CI, including 15 pinned against real data in the fixture file and more in track 2c
+- 257 tests on Python 3.10 through 3.12 in CI, including 17 pinned against real data in the fixture file and more in track 2c
 - No track falls back to generated data when a real dataset is missing; it exits
 - `scripts/run_all.py` **refuses to assemble a synthetic fragment** into
   `FINDINGS.md`

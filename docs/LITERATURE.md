@@ -33,25 +33,60 @@ every informative alternative. The **peak location did not**: it ranges over
 earlier version of this repository reported 7-14 days as though it were a
 property of the data. The peak is now reported as a range.
 
-The same re-run found that 63% of the rise is between-card composition, and
-that the within-card association is 1.97x more negative than the pooled one, so
+The same re-run found that 59% of the rise is between-card composition, and
+that the within-card association is 2.29x more negative than the pooled one, so
 comparing across cards understates forgetting. Both are now in the headline.
 
 This is recorded here, alongside the literature rescoping, because the two are
 the same kind of event: a claim that was stated too strongly and was corrected
 in place rather than defended.
 
-## A third rescoping, from the clock-resolved re-run
+## A third correction, from where a study day starts
+
+Every interval here is counted in study days. Until this correction a study
+day was a UTC calendar day, but Anki starts its day at a local hour (4am by
+default), and the bundled learner studies from about 15:00 to 05:00 UTC with no
+reviews at all from 06:00 to 14:59. UTC midnight therefore fell inside their
+sessions. It counted 370 next-day reviews, 12 to 22 hours apart, as same-day
+re-drills, and 30 same-session reviews, 27 of them under an hour apart, as
+one-day intervals. The raw-export adapter now places the boundary in the middle
+of the learner's longest run of quiet hours (10:00 UTC on this export; any hour
+from 06:00 to 14:00 gives identical days), and `rollover_hour_utc=0` keeps the
+old behaviour.
+
+The non-monotone shape and the 3-21 day peak range did not move. Re-drills fell
+from 47% to 44% of intervals, the composition share of the rise from 63% to
+59%, and the within-card association went from 1.97x to 2.29x more negative
+than the pooled one.
+
+The same audit found that the model comparison restarted every held-out card's
+state at the split boundary, so each stateful family predicted a test card as
+though it had never been reviewed, while the constant it was compared with
+needs no history. Each test card's earlier reviews are now replayed as context,
+with nothing fitted on them. The best skill against a training-rate constant
+moved from -0.29 (two-component) to -0.01 (the Leitner lookup table, with the
+best fitted curve at -0.02). Every family still loses to the constant, but by a
+margin that is now within the spread across folds, so this is a weaker result
+than the earlier number suggested.
+
+## A fourth rescoping, from the clock-resolved re-run
 
 Track 2c (`tracks/forgetting_curves/clock.py`) removed the day-resolution
 limitation that had made three of the challenge sweeps vacuous. The
 non-monotone shape survived every sweep. The composition share did not hold
-still: 63% at day resolution became 46% on the wall clock, with a
-card-clustered bootstrap interval of 28%-63%, and the day-resolution figure
-itself moved between 52% and 76% depending only on where the day boundary was
-drawn. "Most of the rise is composition" was therefore rescoped to "roughly
-half, imprecisely", in the README, `FINDINGS.md` and `scripts/run_all.py` at
-once.
+still: 59% at day resolution (63% under the old UTC-midnight boundary) became
+46% on the wall clock, with a card-clustered bootstrap interval of 28%-63%, and
+the day-resolution figure itself moved between 52% and 76% depending only on
+where the day boundary was drawn. "Most of the rise is composition" was
+therefore rescoped to "roughly half, imprecisely", in the README, `FINDINGS.md`
+and `scripts/run_all.py` at once.
+
+The clock re-run and the rollover-hour correction above found the same 400
+misfiled rows (30 re-drills scored as one-day tests, 370 next-day reviews
+dropped as re-drills). Against the rollover-hour day index the clock
+reclassifies none, so the two now agree on which reviews are retention tests;
+what still separates them is resolution inside a day, and that alone moves the
+composition share from 59% to 46%.
 
 `docs/ACADEMIC.md` maps each finding to its closest prior work and to candidate
 venues; it is the forward-looking companion to this record.
