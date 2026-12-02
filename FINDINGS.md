@@ -101,14 +101,15 @@ The reason is that the interval is assigned by the scheduler as a function of th
 
 Dataset: `anki-export [observed] 12,580 reviews / 1 learners / 1,205 items / 192d window / licence MIT (py-fsrs test fixture)`
 
-Every adapter derives `elapsed_days` from an integer day index, so an interval under a day is 0 and one that straddles the day boundary is 1. That made three of the nine adversarial re-runs in `tracks/forgetting_curves/challenge.py` vacuous. This re-run measures intervals on the wall clock instead and leaves the day-resolution headline in place beside it, because those are the numbers the v1.0.0 release cites.
+Every adapter derives `elapsed_days` from an integer day index, so an interval under a day is 0 and one that straddles the day boundary is 1. That made three of the nine adversarial re-runs in `tracks/forgetting_curves/challenge.py` vacuous. This re-run measures intervals on the wall clock instead and leaves the day-resolution headline in place beside it, because the canonical `elapsed_days` that every other track uses stays at day resolution.
 
-**Headline.** With clock-resolved intervals no sweep is vacuous and the non-monotone shape survives every one of them; the composition share moves from 63% to 46%, outside the 52%-76% that day resolution produces under any day boundary, so the day-resolution figure should not be quoted alone; even on the clock the share ranges over 45%-63% across re-drill cuts and its card-bootstrap interval at the default cut is 28%-63%, so it is a substantial share of the rise but not a well-determined one; the within-card rise is above zero across the card-clustered bootstrap (95% interval 0.048 to 0.114); at a re-drill cut of 24 hours the within-card rise is zero in more than 2.5% of card resamples, so the within-card rise is not robust to the cut.
+**Headline.** With clock-resolved intervals no sweep is vacuous and the non-monotone shape survives every one of them; the composition share moves from 59% to 46%, outside the 52%-76% that day resolution produces under any day boundary, so the day-resolution figure should not be quoted alone; even on the clock the share ranges over 45%-63% across re-drill cuts and its card-bootstrap interval at the default cut is 28%-63%, so it is a substantial share of the rise but not a well-determined one; the within-card rise is above zero across the card-clustered bootstrap (95% interval 0.048 to 0.114); at a re-drill cut of 24 hours the within-card rise is zero in more than 2.5% of card resamples, so the within-card rise is not robust to the cut.
 
-**Rows the day index misfiled.** At the 12-hour re-drill cut, 30 re-drills (median gap 10 minutes, recall 0.600) straddled UTC midnight and were counted as one-day retention tests, and 370 genuine next-day reviews (median gap 16.3 hours, recall 0.784) fell inside one UTC day and were discarded as re-drills. Retention rows go from 6,032 to 6,372.
+**Rows the day index misfiled.** Against a UTC-midnight day index, which the export adapter used before it inferred the learner's rollover hour: at the 12-hour re-drill cut, 30 re-drills (median gap 10 minutes, recall 0.600) straddled the day boundary and were counted as one-day retention tests, and 370 genuine next-day reviews (median gap 16.3 hours, recall 0.784) fell inside one study day and were discarded as re-drills. Retention rows go from 6,032 to 6,372. Against the day index the export is now loaded with, whose study days start at 10:00 UTC, the clock reclassifies no rows at the 12-hour re-drill cut: both count 6,372 retention rows, the same rows, so they disagree only on how long each interval is, not on which reviews are retention tests.
 
 | resolution | retention_rows | pooled_rise | within_rise | composition_share | masking_ratio | peak_lo | peak_hi | vacuous_sweeps |
 |---|---|---|---|---|---|---|---|---|
+| day index (study days from 10:00 UTC) | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 | 3.0000 | 21.0000 | 3 |
 | day index (UTC midnight) | 6,032 | 0.0878 | 0.0327 | 0.6276 | 1.9701 | 3.0000 | 21.0000 | 3 |
 | wall clock | 6,372 | 0.1430 | 0.0778 | 0.4559 | 2.2228 | 3.0000 | 16.0000 | 0 |
 
@@ -132,7 +133,7 @@ Every adapter derives `elapsed_days` from an integer day index, so an interval u
 | 10 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
 | 12 | 6,372 | 0.0876 | 0.0359 | 0.5902 | 2.2857 |
 
-The composition share ranges over 52%-76% and the masking ratio over 1.94-2.31 with nothing changed but where midnight is drawn. A clock-resolved figure has no boundary to move.
+The composition share ranges over 52%-76% and the masking ratio over 1.94-2.31 with nothing changed but where midnight is drawn. The export adapter's own boundary (10:00 UTC) is the -10 row. A clock-resolved figure has no boundary to move.
 
 **Is the composition share well determined even on the clock?** Not very. Card-clustered bootstrap (1,000 resamples of 1,174 cards, seed 0) at each re-drill cut:
 
@@ -142,7 +143,7 @@ The composition share ranges over 52%-76% and the masking ratio over 1.94-2.31 w
 | 12.0000 | 0.1430 | 0.0778 | 0.0484 | 1.0000 | 0.4561 | 0.2783 | 0.6264 |
 | 24.0000 | 0.0578 | 0.0216 | 0.0000 | 0.9490 | 0.6268 | 0.1663 | 1.0000 |
 
-At the default cut the share is 46% with a 95% interval of 28%-63%; across cuts it ranges over 45%-63%. At day resolution the interval is 34%-81%. The pooled shape is non-monotone in 100.0% of clock resamples and the within-card rise is positive in 100.0%. The rise is non-negative by construction (the peak is re-located in every resample), so the positive share is the test, not the interval's lower end.
+At the default cut the share is 46% with a 95% interval of 28%-63%; across cuts it ranges over 45%-63%. At day resolution the interval is 36%-81%. The pooled shape is non-monotone in 100.0% of clock resamples and the within-card rise is positive in 100.0%. The rise is non-negative by construction (the peak is re-located in every resample), so the positive share is the test, not the interval's lower end.
 
 **Scope.** One learner. The bootstrap resamples cards within that learner and says nothing about other learners. Observational: no interval was randomly assigned.
 
@@ -150,12 +151,12 @@ At the default cut the share is 46% with a 95% interval of 28%-63%; across cuts 
 <details>
 <summary>Provenance</summary>
 
-- generated: 2026-12-01T08:08:48+00:00
-- code: db9e30751a19
-- python 3.13.18 on Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39
+- generated: 2026-12-02T03:29:59+00:00
+- code: b3c1fd82b51e
+- python 3.13.18 on Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39
 - packages: matplotlib not installed, numpy 2.5.3, pandas 3.0.5, pyarrow not installed, scipy not installed
 - command: `python -m tracks.forgetting_curves.clock_run --anki-export data/anki_export_josh.csv --boot 1000 --seed 0`
-- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `26810463952a16daeceb9ff27183d802`, licence MIT (py-fsrs test fixture)
+- data: anki-export (12,580 rows / 1 learners / 1,205 items / 192d), digest `8089e7b436628e3c1b9deaed128fa8f6`, licence MIT (py-fsrs test fixture)
 
 </details>
 
