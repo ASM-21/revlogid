@@ -1,5 +1,7 @@
 # revlogid
 
+**Rule tested:** Forgetting curves fit to Anki review logs measure memory. **Verdict: Fails.**
+
 **rev·log·id** — identification of forgetting curves from Anki `revlog` data, and
 why it fails.
 
