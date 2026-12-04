@@ -8,8 +8,8 @@ authors:
     orcid: "https://orcid.org/0009-0004-8758-2687"
 repository-code: "https://github.com/ASM-21/revlogid"
 license: Apache-2.0
-version: 1.0.0
-date-released: "2026-08-29"
+version: 1.1.0
+date-released: "2026-12-04"
 keywords:
   - spaced-repetition
   - fsrs

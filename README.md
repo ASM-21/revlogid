@@ -268,7 +268,7 @@ python scripts/run_all.py --synthetic --quick
 ## Citing this
 
 `CITATION.cff` is machine-readable, so GitHub's "Cite this repository" button
-will render it once the repo is public. Release `v1.0.0` is the tagged, citable
+will render it once the repo is public. Release `v1.1.0` is the tagged, citable
 commit that produced the numbers above.
 
 ## Maintainer
