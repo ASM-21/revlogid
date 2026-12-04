@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revlogid"
-version = "1.0.0"
+version = "1.1.0"
 description = "Forgetting curves fit to Anki logs measure the scheduler, not memory. Real-data evidence plus a nine-track falsification harness."
 readme = "README.md"
 requires-python = ">=3.10"

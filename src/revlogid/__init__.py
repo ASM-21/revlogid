@@ -12,7 +12,7 @@ from .schema import (
 from .validate import ValidationReport, validate
 from . import grouping, power, provenance, splits, synth, tracks
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "CANONICAL_COLUMNS",
