@@ -1,0 +1,31 @@
+{
+  "title": "revlogid",
+  "upload_type": "software",
+  "description": "Named for the identification problem it documents: the forgetting curve is not identified from Anki revlog data, because review intervals are assigned by the scheduler rather than by the analyst. A nine-track investigation of spaced repetition built to falsify its own results. Its central demonstration is that in a real Anki review log the marginal association between review interval and recall is non-monotone, rising out to roughly two weeks before falling, because the interval is assigned by the scheduler as a function of the card's history and is therefore endogenous. Every monotone forgetting-curve family tested is misspecified for that shape and loses to a constant predictor. Selection effects in spaced-repetition logs are a recognised concern in the literature; the contribution here is a measured, reproducible demonstration of the magnitude and shape on a specific real log, together with a harness that refuses to run analyses the data cannot support.",
+  "creators": [
+    {
+      "name": "Morrissey, Andrew",
+      "orcid": "0009-0004-8758-2687"
+    }
+  ],
+  "license": "apache-2.0",
+  "access_right": "open",
+  "keywords": [
+    "spaced-repetition",
+    "fsrs",
+    "forgetting-curve",
+    "anki",
+    "causal-inference",
+    "reproducible-research",
+    "learning-science",
+    "falsification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ASM-21/revlogid",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "This is independent personal work, done on my own time. It is not connected to my employer and uses no employer data, information or resources."
+}
