@@ -6,6 +6,7 @@
 why it fails.
 
 [![tests](https://github.com/ASM-21/revlogid/actions/workflows/ci.yml/badge.svg)](https://github.com/ASM-21/revlogid/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/1393146501.svg)](https://zenodo.org/badge/latest-doi/1393146501)
 [![DOI-ready: CITATION.cff](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff)
 [![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-green)](LICENSE)
 
